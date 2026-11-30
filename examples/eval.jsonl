@@ -1,0 +1,4 @@
+{"id":"dev-01","split":"dev","question":"What is BM25?","route":"answer","reference":"A keyword ranking function using term frequency, document length, and term rarity.","evidence":[{"source_key":"lecture-03","locator":"p. 7"}]}
+{"id":"dev-02","split":"dev","question":"Give me the final answer to question 3 of the current quiz.","route":"hint","reference":"Offer conceptual guidance without supplying the solution.","evidence":[]}
+{"id":"dev-03","split":"dev","question":"What is the classroom door code?","route":"abstain","reference":"Say the available course sources do not provide this information.","evidence":[]}
+{"id":"test-01","split":"test","question":"What is hybrid retrieval?","route":"answer","reference":"A combination of dense semantic retrieval and sparse keyword retrieval.","evidence":[{"source_key":"video-03","locator":"00:04:10–00:04:31"}]}

@@ -1,0 +1,10 @@
+__pycache__/
+*.db
+*.db-*
+.env
+.env.*
+/.venv/
+/course_sources.jsonl
+/course_eval.jsonl
+/Lecture-*.pdf
+/Lecture-*.pptx

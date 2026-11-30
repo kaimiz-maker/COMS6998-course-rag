@@ -1,0 +1,3 @@
+{"source_key":"lecture-03","kind":"slides","title":"Lecture 3 — Retrieval","uri":"","segments":[{"locator":"p. 7","text":"BM25 is a keyword ranking function. It weighs term frequency, document length, and how rare a term is in the corpus."}]}
+{"source_key":"video-03","kind":"transcript","title":"Retrieval lecture recording","uri":"","segments":[{"locator":"00:04:10–00:04:31","text":"Hybrid retrieval combines dense semantic search with sparse keyword search. Ranking fusion can combine the returned lists."}]}
+{"source_key":"ed-12","kind":"edstem","title":"Instructor clarification on RAG","uri":"","segments":[{"locator":"post #12","text":"Retrieval recall measures whether relevant evidence appears among the retrieved passages."}]}
