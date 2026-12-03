@@ -60,6 +60,32 @@ class StarterTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "valid inline citations"):
                 ask(None, "What is BM25?", 5, "test-model")
 
+    def test_generated_answer_without_inline_markers(self):
+        # Live OpenAI models (gpt-4.1-mini, gpt-4o-mini) returned valid citation_ids
+        # but no [n] markers in 10 of 10 calls on 2026-12-03.
+        hits = [{"source_key": "lecture", "locator": f"p. {n}", "body": f"Passage {n} about BM25."}
+                for n in (1, 2)]
+        with (patch("rag.search", return_value=hits), patch("rag.generate_answer") as generate):
+            generate.return_value = {"route": "answer", "answer": "BM25 ranks keywords.",
+                                     "citation_ids": [2, 1]}
+            result = ask(None, "What is BM25?", 5, "test-model")
+            self.assertEqual(result["answer"], "BM25 ranks keywords. [2][1]")
+            self.assertEqual([c["locator"] for c in result["citations"]], ["p. 2", "p. 1"])
+            self.assertTrue(result["citations_added"])
+
+            generate.return_value = {"route": "answer", "answer": "Keywords [2].", "citation_ids": [1]}
+            result = ask(None, "What is BM25?", 5, "test-model")  # visible markers decide
+            self.assertEqual([c["locator"] for c in result["citations"]], ["p. 2"])
+            self.assertNotIn("citations_added", result)
+
+            for bad in ({"route": "answer", "answer": "No sources.", "citation_ids": []},
+                        {"route": "answer", "answer": "Made up [3].", "citation_ids": [3]},
+                        {"route": "answer", "answer": "Wrong type.", "citation_ids": ["1"]},
+                        {"route": "answer", "answer": "  ", "citation_ids": [1]}):
+                generate.return_value = bad
+                with self.assertRaisesRegex(ValueError, "valid inline citations"):
+                    ask(None, "What is BM25?", 5, "test-model")
+
     def test_caption_import_and_timestamp_citation(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)

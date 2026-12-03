@@ -233,6 +233,10 @@ def generate_answer(question, sources, model):
                     "Return a JSON object with route, answer and citation_ids. "
                     "Use route answer and place each citation immediately after the claim it "
                     "supports as [1], [2], etc. Use only the supplied source IDs. "
+                    "The markers must appear inside the answer text itself; citation_ids alone "
+                    "is not enough. Example: {\"route\": \"answer\", \"answer\": \"BM25 ranks "
+                    "passages by keyword overlap [1]. Dense search matches meaning [2].\", "
+                    "\"citation_ids\": [1, 2]}. "
                     "List exactly those integer IDs in citation_ids. "
                     "If evidence is insufficient, use route abstain and no citations. "
                     "If asked to solve a quiz, exam or homework, use route hint and offer "
@@ -254,6 +258,29 @@ def generate_answer(question, sources, model):
         return json.loads(choice["message"]["content"])
     except (KeyError, IndexError, TypeError) as exc:
         raise ValueError("Unexpected model response") from exc
+
+
+def validate_citations(result, source_count):
+    """Check a generated answer's citations. Returns (answer, cited source IDs, added).
+
+    The [n] markers in the answer text are what readers see, so they decide the
+    citations. Models often list valid citation_ids but leave the markers out of
+    the text; then the listed IDs are appended as markers and added is True.
+    Any reference to a source that wasn't retrieved is an error.
+    """
+    answer, ids = result.get("answer"), result.get("citation_ids")
+    if result.get("route") != "answer" or not isinstance(answer, str) or not answer.strip():
+        raise ValueError("Model answer is missing valid inline citations")
+    listed = ids if isinstance(ids, list) else []
+    inline = [int(n) for n in re.findall(r"\[(\d+)\]", answer)]
+    if any(type(n) is not int or not 1 <= n <= source_count for n in listed + inline):
+        raise ValueError("Model answer is missing valid inline citations")
+    if inline:
+        return answer, list(dict.fromkeys(inline)), False
+    if not listed:
+        raise ValueError("Model answer is missing valid inline citations")
+    cited = list(dict.fromkeys(listed))
+    return answer.rstrip() + " " + "".join(f"[{n}]" for n in cited), cited, True
 
 
 def ask(db, question, top_k, model=None, retrieve=None, generator=None):
@@ -306,15 +333,11 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
             return {"route": "hint", "answer": hint, "citations": []}
         if result.get("route") == "abstain":
             return {"route": "abstain", "answer": abstain, "citations": []}
-        answer = result.get("answer")
-        ids = result.get("citation_ids")
-        if (result.get("route") != "answer" or not isinstance(answer, str)
-                or not isinstance(ids, list) or not ids
-                or any(type(item) is not int or not 1 <= item <= len(sources) for item in ids)
-                or set(re.findall(r"\[(\d+)\]", answer)) != {str(item) for item in ids}):
-            raise ValueError("Model answer is missing valid inline citations")
-        return {"route": "answer", "answer": answer,
-                "citations": [sources[item - 1] for item in dict.fromkeys(ids)]}
+        answer, cited, added = validate_citations(result, len(sources))
+        response = {"route": "answer", "answer": answer, "citations": [sources[i - 1] for i in cited]}
+        if added:
+            response["citations_added"] = True
+        return response
 
     terms = evidence_terms(question)
     if terms:
