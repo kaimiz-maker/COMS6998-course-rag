@@ -20,7 +20,14 @@ The default database is `course.db`. To use a different database, place `--db ot
 
 You can run `init` repeatedly. Ingestion derives a snapshot ID from source contents and chunking settings, reuses identical snapshots, and rolls back on failure. Each CLI invocation creates a temporary index for the selected snapshot. Evaluation timing starts once that index is ready.
 
-## Question answering with citations
+## Data used
+
+- **RAG knowledge base:** 10 lecture decks (Lectures 1–10) and timestamped Panopto captions from 11 recordings (September 11–November 20, 2026). Lecture deck and recording text are indexed for retrieval. EdStem is planned.
+- **Retrieval evaluation:** A local `course_eval.jsonl` contains questions, expected behavior, and labeled slide or recording evidence. The team can share the file through the course-approved channel.
+- **QLoRA pilot:** [12 fictional question–evidence–answer examples](examples/qlora_train.jsonl) train the answer adapter. The course slides and captions supply evidence at inference time.
+- **Public demo:** [Fictional sources](examples/sources.jsonl) and [sample evaluation questions](examples/eval.jsonl) are included in the repository.
+
+## Use the real course materials
 
 If you have a local course source file, ingest it and try the three routes:
 
