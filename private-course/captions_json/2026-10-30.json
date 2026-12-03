@@ -1,0 +1,4595 @@
+{
+  "source_key": "lecture-video-2026-10-30",
+  "kind": "transcript",
+  "date": "2026-10-30",
+  "video_id": "814c1ab3-b5f9-43d0-b155-b4f30172daad",
+  "uri": "https://cvn.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=814c1ab3-b5f9-43d0-b155-b4f30172daad",
+  "source_file": "2026-10-30.txt",
+  "caption_count": 573,
+  "captions": [
+    {
+      "index": 1,
+      "start": "00:00:00,000",
+      "end": "00:00:00,970",
+      "start_seconds": 0.0,
+      "end_seconds": 0.97,
+      "text": "[Auto-generated transcript. Edits may have been applied for clarity.]\nParijat Dube: marking."
+    },
+    {
+      "index": 2,
+      "start": "00:00:01,510",
+      "end": "00:00:03,859",
+      "start_seconds": 1.51,
+      "end_seconds": 3.859,
+      "text": "Parijat Dube: So, let me share my screen."
+    },
+    {
+      "index": 3,
+      "start": "00:01:09,560",
+      "end": "00:01:10,400",
+      "start_seconds": 69.56,
+      "end_seconds": 70.4,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 4,
+      "start": "00:01:19,310",
+      "end": "00:01:22,640",
+      "start_seconds": 79.31,
+      "end_seconds": 82.64,
+      "text": "Parijat Dube: So, the agenda for today's lecture is…"
+    },
+    {
+      "index": 5,
+      "start": "00:01:22,790",
+      "end": "00:01:26,809",
+      "start_seconds": 82.79,
+      "end_seconds": 86.809,
+      "text": "Parijat Dube: We will look, let me see if it is recorded or not."
+    },
+    {
+      "index": 6,
+      "start": "00:01:32,940",
+      "end": "00:01:34,920",
+      "start_seconds": 92.94,
+      "end_seconds": 94.92,
+      "text": "Parijat Dube: Okay, it's being recorded."
+    },
+    {
+      "index": 7,
+      "start": "00:01:42,080",
+      "end": "00:01:44,889",
+      "start_seconds": 102.08,
+      "end_seconds": 104.889,
+      "text": "Parijat Dube: Yeah, so the agenda for today's lecture is…"
+    },
+    {
+      "index": 8,
+      "start": "00:01:44,970",
+      "end": "00:02:02,779",
+      "start_seconds": 104.97,
+      "end_seconds": 122.779,
+      "text": "Parijat Dube: We will look at LLM evaluation benchmarks. So, the different benchmarks we'll look at is glue, super glue, then the other benchmarks like Helm, MMLU, Big Bench, LLM Perf, and then we'll look at LLM evaluation metrics."
+    },
+    {
+      "index": 9,
+      "start": "00:02:04,920",
+      "end": "00:02:20,409",
+      "start_seconds": 124.92,
+      "end_seconds": 140.409,
+      "text": "Parijat Dube: So, the evaluation benchmarks, the common benchmarks for evaluating large language models and their language understanding capabilities are, starting with GLU, which came in around 2017, then there is Superglue."
+    },
+    {
+      "index": 10,
+      "start": "00:02:20,700",
+      "end": "00:02:35,689",
+      "start_seconds": 140.7,
+      "end_seconds": 155.689,
+      "text": "Parijat Dube: then there is more advanced benchmarks, like Helm, or more holistic benchmarks, then massive multi-tax language understanding, MMLU, and so on, right? So let's look… start with GLU, and see what is GLU about."
+    },
+    {
+      "index": 11,
+      "start": "00:02:35,920",
+      "end": "00:02:47,980",
+      "start_seconds": 155.92,
+      "end_seconds": 167.98,
+      "text": "Parijat Dube: So, GLU is a general language understanding evaluation benchmark, and basically, it is a set of natural language understanding tags"
+    },
+    {
+      "index": 12,
+      "start": "00:02:48,010",
+      "end": "00:02:52,219",
+      "start_seconds": 168.01,
+      "end_seconds": 172.219,
+      "text": "Parijat Dube: And these tasks, basically benchmark"
+    },
+    {
+      "index": 13,
+      "start": "00:02:52,250",
+      "end": "00:03:10,390",
+      "start_seconds": 172.25,
+      "end_seconds": 190.39,
+      "text": "Parijat Dube: or evaluate a large language model capability in answering… in understanding the language. So, the tasks include, question answering tasks, sentiment analysis, textual entailment, and so on, right? So, basically."
+    },
+    {
+      "index": 14,
+      "start": "00:03:10,390",
+      "end": "00:03:29,949",
+      "start_seconds": 190.39,
+      "end_seconds": 209.949,
+      "text": "Parijat Dube: It is more about the language understanding capabilities of large language models, and it… Glue also offers a platform, an online platform where the models can be evaluated and compared. It has a leaderboard where you can see the top performing models."
+    },
+    {
+      "index": 15,
+      "start": "00:03:30,190",
+      "end": "00:03:32,860",
+      "start_seconds": 210.19,
+      "end_seconds": 212.86,
+      "text": "Parijat Dube: So, glue,"
+    },
+    {
+      "index": 16,
+      "start": "00:03:32,870",
+      "end": "00:03:48,640",
+      "start_seconds": 212.87,
+      "end_seconds": 228.64,
+      "text": "Parijat Dube: the thing is that in Gulu, there is no requirement that, okay, the model architecture has to be a certain type of large language model. It doesn't place any restrictions on the model requirement, and basically… or the model architecture."
+    },
+    {
+      "index": 17,
+      "start": "00:03:48,640",
+      "end": "00:04:06,440",
+      "start_seconds": 228.64,
+      "end_seconds": 246.44,
+      "text": "Parijat Dube: And… but the model should be able to process single sentence and sentence pair inputs tasks, right? So, tasks involving single sentence, or tasks involving two sentences, right? So, if the model has that capability, then it can run blue benchmarks."
+    },
+    {
+      "index": 18,
+      "start": "00:04:06,540",
+      "end": "00:04:22,359",
+      "start_seconds": 246.54,
+      "end_seconds": 262.359,
+      "text": "Parijat Dube: And, basically, because all the tasks in GLU are either, they can be divided into two categories. They are either single sentence evaluation tasks, or tasks requiring single sentence, or tasks requiring multiple sentences, right?"
+    },
+    {
+      "index": 19,
+      "start": "00:04:22,460",
+      "end": "00:04:32,160",
+      "start_seconds": 262.46,
+      "end_seconds": 272.16,
+      "text": "Parijat Dube: And as you will see, that some of these tasks have a very large training set, whereas some of them have a very small training set, right?"
+    },
+    {
+      "index": 20,
+      "start": "00:04:32,160",
+      "end": "00:04:45,330",
+      "start_seconds": 272.16,
+      "end_seconds": 285.33,
+      "text": "Parijat Dube: Because they want to also measure the model's generalization capabilities, and… because the idea is that if the model can understand a natural language, right, and all the"
+    },
+    {
+      "index": 21,
+      "start": "00:04:45,330",
+      "end": "00:05:01,170",
+      "start_seconds": 285.33,
+      "end_seconds": 301.17,
+      "text": "Parijat Dube: semantics and the linguistics nuances of the language, then basically the model can generalize to any language… any task that requires language understanding, right? So, they also want to encourage model development."
+    },
+    {
+      "index": 22,
+      "start": "00:05:01,170",
+      "end": "00:05:10,990",
+      "start_seconds": 301.17,
+      "end_seconds": 310.99,
+      "text": "Parijat Dube: which can, development of models that can generalize across several language-related tasks, right? So, that's why you will see that the different tasks have"
+    },
+    {
+      "index": 23,
+      "start": "00:05:11,040",
+      "end": "00:05:17,149",
+      "start_seconds": 311.04,
+      "end_seconds": 317.149,
+      "text": "Parijat Dube: Some are large tasks with large, large tasks, and some of the… in terms of the trainings."
+    },
+    {
+      "index": 24,
+      "start": "00:05:17,340",
+      "end": "00:05:20,610",
+      "start_seconds": 317.34,
+      "end_seconds": 320.61,
+      "text": "Parijat Dube: Set, and some are… have a small training set."
+    },
+    {
+      "index": 25,
+      "start": "00:05:20,780",
+      "end": "00:05:32,900",
+      "start_seconds": 320.78,
+      "end_seconds": 332.9,
+      "text": "Parijat Dube: So, there are 9 English language understanding tasks, and let's look at these tasks here. So, we will come back to this slide later, but as a… or maybe we can look at them."
+    },
+    {
+      "index": 26,
+      "start": "00:05:32,900",
+      "end": "00:05:41,110",
+      "start_seconds": 332.9,
+      "end_seconds": 341.11,
+      "text": "Parijat Dube: So, there are different corpus, and a corpus corresponds to a tax, because corpus has a set of…"
+    },
+    {
+      "index": 27,
+      "start": "00:05:41,250",
+      "end": "00:05:51,530",
+      "start_seconds": 341.25,
+      "end_seconds": 351.53,
+      "text": "Parijat Dube: data samples, and then there is a… there's a tax based on those… that corpus. So, if you see, there's a COLA corpus, there's an SS2"
+    },
+    {
+      "index": 28,
+      "start": "00:05:51,560",
+      "end": "00:06:04,999",
+      "start_seconds": 351.56,
+      "end_seconds": 364.999,
+      "text": "Parijat Dube: T2 corpus, and so on. So, these corpus here, you will see that they are grouped into different types of talks, right? So, here we have single-sentence tags, then"
+    },
+    {
+      "index": 29,
+      "start": "00:06:05,300",
+      "end": "00:06:25,089",
+      "start_seconds": 365.3,
+      "end_seconds": 385.089,
+      "text": "Parijat Dube: these two are the corpus for single sentence tags, COLA and SSL2, SST2, and these different tasks have different metrics also. So the tags here is basically language acceptability tags. It means if a… as you will see, that if a sentence, so it's a single sentence, if a sentence is…"
+    },
+    {
+      "index": 30,
+      "start": "00:06:25,090",
+      "end": "00:06:41,590",
+      "start_seconds": 385.09,
+      "end_seconds": 401.59,
+      "text": "Parijat Dube: acceptable to a native language, a speaker of that language, right? And it is an English language. So the… and these, there are different metrics also for different tasks, like, then there's a sentiment analysis task for which the metrics is accuracy."
+    },
+    {
+      "index": 31,
+      "start": "00:06:41,590",
+      "end": "00:06:55,409",
+      "start_seconds": 401.59,
+      "end_seconds": 415.409,
+      "text": "Parijat Dube: Then we come, talks requiring two sentences, right? So then there are similarity talks or paraphrasing talks, like whether one sentence is a paraphrase of the other, or they are similar. So, and then there are…"
+    },
+    {
+      "index": 32,
+      "start": "00:06:55,420",
+      "end": "00:07:04,259",
+      "start_seconds": 415.42,
+      "end_seconds": 424.259,
+      "text": "Parijat Dube: different types of paraphrasing datasets also. So you can see that in there, there are two paraphrase tags and one-sentence similarity tasks."
+    },
+    {
+      "index": 33,
+      "start": "00:07:04,540",
+      "end": "00:07:18,169",
+      "start_seconds": 424.54,
+      "end_seconds": 438.169,
+      "text": "Parijat Dube: And then there is inference tasks, like, so we will look at them, but they are in these inference tasks, so you can see that there are three broad categories of tasks, right? And if, for example, if you look here."
+    },
+    {
+      "index": 34,
+      "start": "00:07:18,450",
+      "end": "00:07:30,080",
+      "start_seconds": 438.45,
+      "end_seconds": 450.08,
+      "text": "Parijat Dube: Let's see here, okay. So, this one has only 634 samples in a strain set, whereas this one has 393,000 samples in a strain set, right?"
+    },
+    {
+      "index": 35,
+      "start": "00:07:30,080",
+      "end": "00:07:38,480",
+      "start_seconds": 450.08,
+      "end_seconds": 458.48,
+      "text": "Parijat Dube: So you can see that there are different tasks with different number of samples in the training samples, right?"
+    },
+    {
+      "index": 36,
+      "start": "00:07:42,260",
+      "end": "00:07:58,590",
+      "start_seconds": 462.26,
+      "end_seconds": 478.59,
+      "text": "Parijat Dube: So, let's look at each of these tasks one by one. So, first is COLA, which is, stands for Corpus of Linguistic Acceptability. So, as I said, it is, it, is used for evaluating the acceptability,"
+    },
+    {
+      "index": 37,
+      "start": "00:07:58,830",
+      "end": "00:08:02,420",
+      "start_seconds": 478.83,
+      "end_seconds": 482.42,
+      "text": "Parijat Dube: Of the sentences in the,"
+    },
+    {
+      "index": 38,
+      "start": "00:08:03,040",
+      "end": "00:08:16,669",
+      "start_seconds": 483.04,
+      "end_seconds": 496.669,
+      "text": "Parijat Dube: In the corpus, right? So, it has an English-level sentence, and then there's an acceptability label here, right? So, star means it is not acceptable, and a checkmark means it is acceptable."
+    },
+    {
+      "index": 39,
+      "start": "00:08:16,670",
+      "end": "00:08:29,229",
+      "start_seconds": 496.67,
+      "end_seconds": 509.229,
+      "text": "Parijat Dube: So, basically, an acceptable… who is the judge of acceptability here? It is whether native speakers judge the sentence as grammatically correct or unacceptable or not."
+    },
+    {
+      "index": 40,
+      "start": "00:08:29,240",
+      "end": "00:08:37,979",
+      "start_seconds": 509.24,
+      "end_seconds": 517.979,
+      "text": "Parijat Dube: Right? So, then the other one is SS2 Tax, which is the Stanford Sentiment Tree Bank."
+    },
+    {
+      "index": 41,
+      "start": "00:08:38,080",
+      "end": "00:08:47,259",
+      "start_seconds": 518.08,
+      "end_seconds": 527.259,
+      "text": "Parijat Dube: And it has, sentences which are coming from, movie reviews, and,"
+    },
+    {
+      "index": 42,
+      "start": "00:08:47,440",
+      "end": "00:09:01,399",
+      "start_seconds": 527.44,
+      "end_seconds": 541.399,
+      "text": "Parijat Dube: And basically, it is an annotated data set, so movie reviews and human annotation of the sentiment, right? So the task is here to predict the sentiment of the… from the given sentence, right?"
+    },
+    {
+      "index": 43,
+      "start": "00:09:03,520",
+      "end": "00:09:22,639",
+      "start_seconds": 543.52,
+      "end_seconds": 562.639,
+      "text": "Parijat Dube: Then, when we look for similarity and paraphrase tags, then the first data set of first corpus is MRPC. So, MRPC stands for Microsoft Research Paraphrase Corpus. Basically, it has sentence pairs, right? So, this is an example of"
+    },
+    {
+      "index": 44,
+      "start": "00:09:22,640",
+      "end": "00:09:37,780",
+      "start_seconds": 562.64,
+      "end_seconds": 577.78,
+      "text": "Parijat Dube: sentence pair from MRPC, so you can see there are two sentences, and they are extracted from online news sources, right? And so both of them, if you read, they are basically,"
+    },
+    {
+      "index": 45,
+      "start": "00:09:38,080",
+      "end": "00:09:48,150",
+      "start_seconds": 578.08,
+      "end_seconds": 588.15,
+      "text": "Parijat Dube: corresponding to the same news, right? But they are… they are presented in different… very different manner, right? So, you can see that, the first one"
+    },
+    {
+      "index": 46,
+      "start": "00:09:48,290",
+      "end": "00:09:55,820",
+      "start_seconds": 588.29,
+      "end_seconds": 595.82,
+      "text": "Parijat Dube: Is basically talking about the genome of the fungal pathogen that causes sudden oak death."
+    },
+    {
+      "index": 47,
+      "start": "00:09:56,100",
+      "end": "00:10:09,279",
+      "start_seconds": 596.1,
+      "end_seconds": 609.279,
+      "text": "Parijat Dube: And this says that they have completed the genetic blueprint of the blight-causing culprit responsible for sudden oak death. So, other one has some more information, but basically."
+    },
+    {
+      "index": 48,
+      "start": "00:10:09,490",
+      "end": "00:10:12,870",
+      "start_seconds": 609.49,
+      "end_seconds": 612.87,
+      "text": "Parijat Dube: it is talking about the same news, right? So…"
+    },
+    {
+      "index": 49,
+      "start": "00:10:14,110",
+      "end": "00:10:23,669",
+      "start_seconds": 614.11,
+      "end_seconds": 623.669,
+      "text": "Parijat Dube: The talks is to determine whether the sentence pairs are semantically equivalent or not, right? So that is the talks. Then… then there is QQP,"
+    },
+    {
+      "index": 50,
+      "start": "00:10:24,650",
+      "end": "00:10:37,829",
+      "start_seconds": 624.65,
+      "end_seconds": 637.829,
+      "text": "Parijat Dube: QQP is the Quora question pairs dataset, and as the name says, it's taken from this website, Quora, so their website has questions and answers."
+    },
+    {
+      "index": 51,
+      "start": "00:10:37,830",
+      "end": "00:10:55,650",
+      "start_seconds": 637.83,
+      "end_seconds": 655.65,
+      "text": "Parijat Dube: And the task is to determine whether a pair of questions are symmetrically equivalent, right? So, they are asking about the same problem. So, they have a label 0 or 1, 0 if they are not symmetrically equivalent, and 1 if they are symmetrically equivalent, and this is an example of"
+    },
+    {
+      "index": 52,
+      "start": "00:10:55,650",
+      "end": "00:11:02,270",
+      "start_seconds": 655.65,
+      "end_seconds": 662.27,
+      "text": "Parijat Dube: sample from the Quora questions. So these are actual questions asked on the Quora forum, right?"
+    },
+    {
+      "index": 53,
+      "start": "00:11:02,380",
+      "end": "00:11:12,699",
+      "start_seconds": 662.38,
+      "end_seconds": 672.699,
+      "text": "Parijat Dube: Then, the next one is STSB. So, STSB is the semantic textual similarity Benchmark."
+    },
+    {
+      "index": 54,
+      "start": "00:11:12,730",
+      "end": "00:11:30,680",
+      "start_seconds": 672.73,
+      "end_seconds": 690.68,
+      "text": "Parijat Dube: And STSB also is a collection of sentence pairs, but now the sources are different. The sources can be either their news headlines, or they can be even captions of videos and images collected from the wild, from the internet."
+    },
+    {
+      "index": 55,
+      "start": "00:11:30,690",
+      "end": "00:11:50,509",
+      "start_seconds": 690.69,
+      "end_seconds": 710.509,
+      "text": "Parijat Dube: And basically, each pair, again, is human annotated, but with a similarity score from 1 to 5, right? So, if you can think about it, STSB is a more complex problem than basically MRPC or QQP, because…"
+    },
+    {
+      "index": 56,
+      "start": "00:11:50,580",
+      "end": "00:11:51,550",
+      "start_seconds": 710.58,
+      "end_seconds": 711.55,
+      "text": "Parijat Dube: Here."
+    },
+    {
+      "index": 57,
+      "start": "00:11:52,100",
+      "end": "00:12:03,320",
+      "start_seconds": 712.1,
+      "end_seconds": 723.32,
+      "text": "Parijat Dube: You have to just say… basically predict a binary label, whether they are similar or not, but here you have to give a score of similarity also between 1 to 5, right? So,"
+    },
+    {
+      "index": 58,
+      "start": "00:12:03,320",
+      "end": "00:12:15,979",
+      "start_seconds": 723.32,
+      "end_seconds": 735.979,
+      "text": "Parijat Dube: Right, so it is basically, if you think about it, if it is simple… similar, then what is a similarity? So… so then it is a much difficult task than just giving a binary label of whether it's similar or not."
+    },
+    {
+      "index": 59,
+      "start": "00:12:17,900",
+      "end": "00:12:30,380",
+      "start_seconds": 737.9,
+      "end_seconds": 750.38,
+      "text": "Parijat Dube: Okay, and then the third category were inference tasks. So, inference tasks, for example, this MNLI corpus. So, MNLI is multi-genre, natural language inference corpus."
+    },
+    {
+      "index": 60,
+      "start": "00:12:30,440",
+      "end": "00:12:43,410",
+      "start_seconds": 750.44,
+      "end_seconds": 763.41,
+      "text": "Parijat Dube: And, basically, it has a collection of sentence pairs, right? And, with the annotation of textual entailment. So, entailment means if it…"
+    },
+    {
+      "index": 61,
+      "start": "00:12:43,600",
+      "end": "00:13:00,900",
+      "start_seconds": 763.6,
+      "end_seconds": 780.9,
+      "text": "Parijat Dube: follows… so there's an… there is a premise, premise, and then there's a hypothesis, and the task is to predict whether the premise entails the hypothesis, or the hypothesis follows from the premise, right? Or it contradicts the hypothesis."
+    },
+    {
+      "index": 62,
+      "start": "00:13:00,900",
+      "end": "00:13:16,439",
+      "start_seconds": 780.9,
+      "end_seconds": 796.439,
+      "text": "Parijat Dube: or it is neutral, right? So, for example, if you look at the three cases here, the first one here, the premise is… it's coming from fiction. The old one always conducted Kardan, except today."
+    },
+    {
+      "index": 63,
+      "start": "00:13:16,440",
+      "end": "00:13:32,060",
+      "start_seconds": 796.44,
+      "end_seconds": 812.06,
+      "text": "Parijat Dube: Right? And the other one says Kadan knew the old one very… comforted Kardan, Kardan knew the old one very well. Right? So, it is neither, basically following from this premise."
+    },
+    {
+      "index": 64,
+      "start": "00:13:32,060",
+      "end": "00:13:46,689",
+      "start_seconds": 812.06,
+      "end_seconds": 826.689,
+      "text": "Parijat Dube: Nor it is basically contradicted, so that is neutral. But let's look at the, entailment here. So, if it says at the other end of Pennsylvania Avenue, people began to line up for a White House tour."
+    },
+    {
+      "index": 65,
+      "start": "00:13:46,920",
+      "end": "00:14:00,029",
+      "start_seconds": 826.92,
+      "end_seconds": 840.029,
+      "text": "Parijat Dube: And people formed a line at the end of Pennsylvania Avenue. So these are basically entailment, because they are talking about the same thing, right? And you can infer the first, second from the first, right?"
+    },
+    {
+      "index": 66,
+      "start": "00:14:00,030",
+      "end": "00:14:11,029",
+      "start_seconds": 840.03,
+      "end_seconds": 851.029,
+      "text": "Parijat Dube: Whereas there is a contradiction here. You can… they are talking about exactly… contradicting what it is saying. It is saying August… August, when everyone… everybody is on vacation."
+    },
+    {
+      "index": 67,
+      "start": "00:14:11,080",
+      "end": "00:14:19,219",
+      "start_seconds": 851.08,
+      "end_seconds": 859.219,
+      "text": "Parijat Dube: And… And whereas it says August is a blackout month for vacation, so it is contradicting each other, right?"
+    },
+    {
+      "index": 68,
+      "start": "00:14:21,910",
+      "end": "00:14:22,670",
+      "start_seconds": 861.91,
+      "end_seconds": 862.67,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 69,
+      "start": "00:14:23,420",
+      "end": "00:14:37,999",
+      "start_seconds": 863.42,
+      "end_seconds": 877.999,
+      "text": "Parijat Dube: And then these are the other inference tasks in glue, so then there is QNLI, which is the Stanford Questioning Answering Dataset, and in QNLI is basically… there is,"
+    },
+    {
+      "index": 70,
+      "start": "00:14:38,770",
+      "end": "00:14:48,140",
+      "start_seconds": 878.77,
+      "end_seconds": 888.14,
+      "text": "Parijat Dube: question paragraph pair. So there's a paragraph here, you can see that there's a paragraph here, and then there is a question, and then the, basically."
+    },
+    {
+      "index": 71,
+      "start": "00:14:48,140",
+      "end": "00:15:00,090",
+      "start_seconds": 888.14,
+      "end_seconds": 900.09,
+      "text": "Parijat Dube: the answer to the question is one of the sentences in the paragraph, and the task is to identify which sentence has the answer, right? So these are paragraphs drawn from Wikipedia."
+    },
+    {
+      "index": 72,
+      "start": "00:15:00,120",
+      "end": "00:15:06,979",
+      "start_seconds": 900.12,
+      "end_seconds": 906.979,
+      "text": "Parijat Dube: Right. So… Then there is this, oh, there's a question here."
+    },
+    {
+      "index": 73,
+      "start": "00:15:11,590",
+      "end": "00:15:14,270",
+      "start_seconds": 911.59,
+      "end_seconds": 914.27,
+      "text": "Parijat Dube: Well, you guys are not seeing the slides?"
+    },
+    {
+      "index": 74,
+      "start": "00:15:20,060",
+      "end": "00:15:23,580",
+      "start_seconds": 920.06,
+      "end_seconds": 923.58,
+      "text": "Parijat Dube: Can you see the slide on my screen, or no? On the Zoom?"
+    },
+    {
+      "index": 75,
+      "start": "00:15:25,750",
+      "end": "00:15:27,020",
+      "start_seconds": 925.75,
+      "end_seconds": 927.02,
+      "text": "Ariel Ben Avi: Yes, we can see it."
+    },
+    {
+      "index": 76,
+      "start": "00:15:28,290",
+      "end": "00:15:28,870",
+      "start_seconds": 928.29,
+      "end_seconds": 928.87,
+      "text": "Parijat Dube: Oh."
+    },
+    {
+      "index": 77,
+      "start": "00:15:28,870",
+      "end": "00:15:30,449",
+      "start_seconds": 928.87,
+      "end_seconds": 930.449,
+      "text": "Ariel Ben Avi: What's the slide called?"
+    },
+    {
+      "index": 78,
+      "start": "00:15:32,100",
+      "end": "00:15:37,300",
+      "start_seconds": 932.1,
+      "end_seconds": 937.3,
+      "text": "Parijat Dube: Yeah, yeah. So, the slide deck… oh, you're saying that if it is posted or not?"
+    },
+    {
+      "index": 79,
+      "start": "00:15:38,400",
+      "end": "00:15:47,960",
+      "start_seconds": 938.4,
+      "end_seconds": 947.96,
+      "text": "Parijat Dube: on courseworks. I have not posted the slides on coursework, I will post it after the lecture. Okay, but if you follow the slides on the screen."
+    },
+    {
+      "index": 80,
+      "start": "00:15:48,190",
+      "end": "00:15:56,179",
+      "start_seconds": 948.19,
+      "end_seconds": 956.179,
+      "text": "Parijat Dube: Right? So, I don't think there's an explicit number here, but the slide is called Glue Talks in French Talks. Do you see that?"
+    },
+    {
+      "index": 81,
+      "start": "00:15:58,750",
+      "end": "00:15:59,950",
+      "start_seconds": 958.75,
+      "end_seconds": 959.95,
+      "text": "Parijat Dube: Yes? Okay."
+    },
+    {
+      "index": 82,
+      "start": "00:16:00,240",
+      "end": "00:16:02,590",
+      "start_seconds": 960.24,
+      "end_seconds": 962.59,
+      "text": "Parijat Dube: I will post it after the lecture, okay?"
+    },
+    {
+      "index": 83,
+      "start": "00:16:03,920",
+      "end": "00:16:04,820",
+      "start_seconds": 963.92,
+      "end_seconds": 964.82,
+      "text": "Parijat Dube: Okay"
+    },
+    {
+      "index": 84,
+      "start": "00:16:05,500",
+      "end": "00:16:16,920",
+      "start_seconds": 965.5,
+      "end_seconds": 976.92,
+      "text": "Parijat Dube: So, RTE is basically, again, a textual entailment dataset, so you can see that this is, again, type of entailment here, you can read it."
+    },
+    {
+      "index": 85,
+      "start": "00:16:16,920",
+      "end": "00:16:27,350",
+      "start_seconds": 976.92,
+      "end_seconds": 987.35,
+      "text": "Parijat Dube: And then there is WNLI, which is… which is a more difficult problem. So, it is, it is Weinograd Schema Challenge."
+    },
+    {
+      "index": 86,
+      "start": "00:16:27,350",
+      "end": "00:16:37,160",
+      "start_seconds": 987.35,
+      "end_seconds": 997.16,
+      "text": "Parijat Dube: So, basically, it is a reading comprehension task, so the model has to read a sentence, comprehend it, and basically."
+    },
+    {
+      "index": 87,
+      "start": "00:16:38,290",
+      "end": "00:16:50,490",
+      "start_seconds": 998.29,
+      "end_seconds": 1010.49,
+      "text": "Parijat Dube: there is a pronoun there in the sentence, and it has to identify the referent for that pronoun from the list of choices here. So, for example, here."
+    },
+    {
+      "index": 88,
+      "start": "00:16:50,560",
+      "end": "00:17:01,260",
+      "start_seconds": 1010.56,
+      "end_seconds": 1021.26,
+      "text": "Parijat Dube: This is a sentence. The trophy didn't fit into the suitcase because it was too… now, suppose if it says too large."
+    },
+    {
+      "index": 89,
+      "start": "00:17:01,830",
+      "end": "00:17:08,690",
+      "start_seconds": 1021.83,
+      "end_seconds": 1028.69,
+      "text": "Parijat Dube: then… And the question is, what was too large? Then it basically refers to"
+    },
+    {
+      "index": 90,
+      "start": "00:17:08,910",
+      "end": "00:17:13,929",
+      "start_seconds": 1028.91,
+      "end_seconds": 1033.929,
+      "text": "Parijat Dube: trophy, because it did not fit into the suitcase, because trophy was too large, so…"
+    },
+    {
+      "index": 91,
+      "start": "00:17:14,099",
+      "end": "00:17:24,390",
+      "start_seconds": 1034.099,
+      "end_seconds": 1044.39,
+      "text": "Parijat Dube: But here, it is just saying it. So this it can mean trophy, or it can mean suitcase. But if it says the trophy didn't fit into the suitcase because it was too small."
+    },
+    {
+      "index": 92,
+      "start": "00:17:24,520",
+      "end": "00:17:44,140",
+      "start_seconds": 1044.52,
+      "end_seconds": 1064.14,
+      "text": "Parijat Dube: Right? Then it is referring to suitcase. So, based on the question, the answer can be different, right? So, the reference for the it pronoun can either be a trophy or a suitcase, depending upon what the question is, right? And the model has to comprehend that. So,"
+    },
+    {
+      "index": 93,
+      "start": "00:17:45,830",
+      "end": "00:17:58,629",
+      "start_seconds": 1065.83,
+      "end_seconds": 1078.629,
+      "text": "Parijat Dube: So now, if we look in 2019, I think Glue came out in 2018 or 2019, and this is a 2019 SOTA performance of models on Glue."
+    },
+    {
+      "index": 94,
+      "start": "00:17:58,690",
+      "end": "00:18:02,309",
+      "start_seconds": 1078.69,
+      "end_seconds": 1082.309,
+      "text": "Parijat Dube: And so what we are seeing is,"
+    },
+    {
+      "index": 95,
+      "start": "00:18:02,370",
+      "end": "00:18:20,620",
+      "start_seconds": 1082.37,
+      "end_seconds": 1100.62,
+      "text": "Parijat Dube: And so these are, like, how you should read it is that basically different, different, basically marks… markers corresponds to the performance of that model on different tasks, right? There are 9 such tasks, so there are 9 such markers for each model."
+    },
+    {
+      "index": 96,
+      "start": "00:18:20,770",
+      "end": "00:18:31,090",
+      "start_seconds": 1100.77,
+      "end_seconds": 1111.09,
+      "text": "Parijat Dube: So, you will see that most quickly, in 2019 itself, the state-of-the-art performance of the model on these glue talks"
+    },
+    {
+      "index": 97,
+      "start": "00:18:31,110",
+      "end": "00:18:47,639",
+      "start_seconds": 1111.11,
+      "end_seconds": 1127.639,
+      "text": "Parijat Dube: was close to the human performance. So, the human performance is shown here by this solid black line, and basically, human performance is normalized to 1. So, you can see that most of these models here, right."
+    },
+    {
+      "index": 98,
+      "start": "00:18:47,740",
+      "end": "00:18:50,160",
+      "start_seconds": 1127.74,
+      "end_seconds": 1130.16,
+      "text": "Parijat Dube: For most of the talks, they're…"
+    },
+    {
+      "index": 99,
+      "start": "00:18:50,180",
+      "end": "00:19:08,350",
+      "start_seconds": 1130.18,
+      "end_seconds": 1148.35,
+      "text": "Parijat Dube: performance is very similar to the human performance, right? So then the question is, why is this happening? Because these tasks are simpler tasks, simpler natural language understanding tasks, and they're not challenging enough for the models, right? So then."
+    },
+    {
+      "index": 100,
+      "start": "00:19:09,830",
+      "end": "00:19:19,100",
+      "start_seconds": 1149.83,
+      "end_seconds": 1159.1,
+      "text": "Parijat Dube: Okay, and this is the glue leaderboard. So now, on this leaderboard, you see there's glue, and also there is super glue, right? So…"
+    },
+    {
+      "index": 101,
+      "start": "00:19:19,600",
+      "end": "00:19:38,889",
+      "start_seconds": 1159.6,
+      "end_seconds": 1178.889,
+      "text": "Parijat Dube: So, we will see later what is super glue, but here you are seeing the different models ranked on the Glue leaderboard, and this is showing the performance of more different models, so, of these models on different glue talks, right?"
+    },
+    {
+      "index": 102,
+      "start": "00:19:38,900",
+      "end": "00:19:50,190",
+      "start_seconds": 1178.9,
+      "end_seconds": 1190.19,
+      "text": "Parijat Dube: And each of these performances… so there are different metrics for different tasks, but we are looking at the percentage performance of those different numbers, like for the accuracy."
+    },
+    {
+      "index": 103,
+      "start": "00:19:50,190",
+      "end": "00:20:08,670",
+      "start_seconds": 1190.19,
+      "end_seconds": 1208.67,
+      "text": "Parijat Dube: or whatever, F1 score, so it's percentage, so that's why everything is out of 100. And then you can see that from MNLI, there are two entries here, MNLIM and MNLINM, right? So, this is called matched and not non-matched, so one is about…"
+    },
+    {
+      "index": 104,
+      "start": "00:20:09,450",
+      "end": "00:20:12,949",
+      "start_seconds": 1209.45,
+      "end_seconds": 1212.949,
+      "text": "Parijat Dube: So, if you look at MNLI, what is MNLI here?"
+    },
+    {
+      "index": 105,
+      "start": "00:20:13,390",
+      "end": "00:20:21,989",
+      "start_seconds": 1213.39,
+      "end_seconds": 1221.989,
+      "text": "Parijat Dube: So, it is, basically, this, language, natural language inference corpus."
+    },
+    {
+      "index": 106,
+      "start": "00:20:22,120",
+      "end": "00:20:40,050",
+      "start_seconds": 1222.12,
+      "end_seconds": 1240.05,
+      "text": "Parijat Dube: And basically, there is a hypothesis, and there is a sentence, and premise, and hypothesis, and you have to find the label. So when we say MMLIM matched, then, basically, it is the same type of text that was used in training, and"
+    },
+    {
+      "index": 107,
+      "start": "00:20:40,090",
+      "end": "00:20:44,740",
+      "start_seconds": 1240.09,
+      "end_seconds": 1244.74,
+      "text": "Parijat Dube: You're saying… you are evaluating the model performance also on the same…"
+    },
+    {
+      "index": 108,
+      "start": "00:20:44,780",
+      "end": "00:20:56,330",
+      "start_seconds": 1244.78,
+      "end_seconds": 1256.33,
+      "text": "Parijat Dube: text, or, same text means coming from the same, similar sources, like, either it's coming from fiction, so then you're also testing it on fiction, if you're training it on fiction."
+    },
+    {
+      "index": 109,
+      "start": "00:20:56,330",
+      "end": "00:21:06,259",
+      "start_seconds": 1256.33,
+      "end_seconds": 1266.259,
+      "text": "Parijat Dube: Related, or if it is coming from letters, you're testing on a letter, so that is called mesh performance. The other one is NM, which is non-Mesh, so basically."
+    },
+    {
+      "index": 110,
+      "start": "00:21:06,260",
+      "end": "00:21:22,320",
+      "start_seconds": 1266.26,
+      "end_seconds": 1282.32,
+      "text": "Parijat Dube: you are training on a different category of premises, but you are evaluating the model performance on the categories that were not seen in training. So it's more of a generalization capabilities of the model, right? So,"
+    },
+    {
+      "index": 111,
+      "start": "00:21:23,470",
+      "end": "00:21:27,330",
+      "start_seconds": 1283.47,
+      "end_seconds": 1287.33,
+      "text": "Parijat Dube: That's why you see two entries for MNLI, okay?"
+    },
+    {
+      "index": 112,
+      "start": "00:21:29,230",
+      "end": "00:21:34,079",
+      "start_seconds": 1289.23,
+      "end_seconds": 1294.079,
+      "text": "Parijat Dube: And this is… this score is basically an average of all these scores, okay?"
+    },
+    {
+      "index": 113,
+      "start": "00:21:34,880",
+      "end": "00:21:36,380",
+      "start_seconds": 1294.88,
+      "end_seconds": 1296.38,
+      "text": "Parijat Dube: A simple average."
+    },
+    {
+      "index": 114,
+      "start": "00:21:38,620",
+      "end": "00:21:49,950",
+      "start_seconds": 1298.62,
+      "end_seconds": 1309.95,
+      "text": "Parijat Dube: Okay, so then, as I said, that there was glue, and then there is super glue. So, super glue, as we saw, that most of these models quickly achieved,"
+    },
+    {
+      "index": 115,
+      "start": "00:21:50,820",
+      "end": "00:21:51,750",
+      "start_seconds": 1310.82,
+      "end_seconds": 1311.75,
+      "text": "Parijat Dube: One second."
+    },
+    {
+      "index": 116,
+      "start": "00:21:56,650",
+      "end": "00:21:57,970",
+      "start_seconds": 1316.65,
+      "end_seconds": 1317.97,
+      "text": "Parijat Dube: One minute, okay."
+    },
+    {
+      "index": 117,
+      "start": "00:22:07,460",
+      "end": "00:22:25,290",
+      "start_seconds": 1327.46,
+      "end_seconds": 1345.29,
+      "text": "Parijat Dube: Yeah, so most of these models quickly achieved, very good performance, or close to human performance, on these different tasks in glue, so then they came up with another data set, which is super glue. So superglue, the idea is that…"
+    },
+    {
+      "index": 118,
+      "start": "00:22:25,290",
+      "end": "00:22:34,720",
+      "start_seconds": 1345.29,
+      "end_seconds": 1354.72,
+      "text": "Parijat Dube: it retains some of the tasks… well, the tasks were similar. It is still language under… understanding of the models, but they are,"
+    },
+    {
+      "index": 119,
+      "start": "00:22:35,100",
+      "end": "00:22:37,089",
+      "start_seconds": 1355.1,
+      "end_seconds": 1357.089,
+      "text": "Parijat Dube: These are more complex."
+    },
+    {
+      "index": 120,
+      "start": "00:22:37,160",
+      "end": "00:22:56,429",
+      "start_seconds": 1357.16,
+      "end_seconds": 1376.429,
+      "text": "Parijat Dube: samples, right? And, which require much more thinking on the part of the model, and a lot of comprehension and reasoning. So that's why these are more challenging tasks for the models. And, the four categories of tasks, so there are eight tasks in GLU,"
+    },
+    {
+      "index": 121,
+      "start": "00:22:56,430",
+      "end": "00:23:03,869",
+      "start_seconds": 1376.43,
+      "end_seconds": 1383.869,
+      "text": "Parijat Dube: and super glue, and there are four divided into four categories. So, the first category is the caution answering."
+    },
+    {
+      "index": 122,
+      "start": "00:23:03,900",
+      "end": "00:23:18,700",
+      "start_seconds": 1383.9,
+      "end_seconds": 1398.7,
+      "text": "Parijat Dube: Then also there is natural language inference, like in GLU. There is word sense disambiguation, that is WSD, and then there is a co-reference resolution. So these are the four categories of talks. So let's look at these tags one by one."
+    },
+    {
+      "index": 123,
+      "start": "00:23:18,810",
+      "end": "00:23:35,790",
+      "start_seconds": 1398.81,
+      "end_seconds": 1415.79,
+      "text": "Parijat Dube: And yeah, so this is basically the different corpus, and the sizes, and the train, dev, and test set for different tasks, corpus, and this is the category of the task, right? And these are the metrics, and these are the sources of those corpus."
+    },
+    {
+      "index": 124,
+      "start": "00:23:37,240",
+      "end": "00:23:57,109",
+      "start_seconds": 1417.24,
+      "end_seconds": 1437.109,
+      "text": "Parijat Dube: So, let's look at, the first one, first task, which is Boolean Q. So, it is Boolean questions, Boolean, BoolQ, Boolean questions. And, it is, it is a question-answering task, and then the… so, this is a sample from BooleQ dataset, or BoolQ corpus."
+    },
+    {
+      "index": 125,
+      "start": "00:23:57,110",
+      "end": "00:24:10,720",
+      "start_seconds": 1437.11,
+      "end_seconds": 1450.72,
+      "text": "Parijat Dube: So there's a short passage, and then there is a yes and no question about the passage, right? So that model has to understand the entire passage, and then answer one question as a yes or no. So…"
+    },
+    {
+      "index": 126,
+      "start": "00:24:10,750",
+      "end": "00:24:16,990",
+      "start_seconds": 1450.75,
+      "end_seconds": 1456.99,
+      "text": "Parijat Dube: This is an example here, right? Now, the second one is choice of plausible or COPA."
+    },
+    {
+      "index": 127,
+      "start": "00:24:17,130",
+      "end": "00:24:23,190",
+      "start_seconds": 1457.13,
+      "end_seconds": 1463.19,
+      "text": "Parijat Dube: corpus. So in COPA, basically, it is…"
+    },
+    {
+      "index": 128,
+      "start": "00:24:24,310",
+      "end": "00:24:38,750",
+      "start_seconds": 1464.31,
+      "end_seconds": 1478.75,
+      "text": "Parijat Dube: you are given a premise sentence, and basically, the model must determine the cause or effect of the premise from the choices available. So let's see what's the meaning of that. So here, the premise sentence is."
+    },
+    {
+      "index": 129,
+      "start": "00:24:39,310",
+      "end": "00:24:59,180",
+      "start_seconds": 1479.31,
+      "end_seconds": 1499.18,
+      "text": "Parijat Dube: My body cast a shadow over the grass. And now the question is, either it can be a cause-related question, or it can be a, basically, an effect. So here's cause. It says, what's the cause for this? My body cast a shadow over the sun. What's the cost for this?"
+    },
+    {
+      "index": 130,
+      "start": "00:24:59,430",
+      "end": "00:25:09,439",
+      "start_seconds": 1499.43,
+      "end_seconds": 1509.439,
+      "text": "Parijat Dube: So, and there are two alternatives. The first alternative is whether… is the sun was rising, and the second alternative is the grass was cut."
+    },
+    {
+      "index": 131,
+      "start": "00:25:09,610",
+      "end": "00:25:16,990",
+      "start_seconds": 1509.61,
+      "end_seconds": 1516.99,
+      "text": "Parijat Dube: So the model has to determine the correct alternative. In this case, it is 1, right? So that is called choice of plausibles."
+    },
+    {
+      "index": 132,
+      "start": "00:25:22,490",
+      "end": "00:25:29,540",
+      "start_seconds": 1522.49,
+      "end_seconds": 1529.54,
+      "text": "Parijat Dube: Okay, then there is multi-RC data set, so it is multi-sentence reading comprehension."
+    },
+    {
+      "index": 133,
+      "start": "00:25:29,770",
+      "end": "00:25:44,879",
+      "start_seconds": 1529.77,
+      "end_seconds": 1544.879,
+      "text": "Parijat Dube: And here, there is a multiple-sentence paragraph, and then there is a question about the paragraph. And it is not a direct question, it is basically to understand that… to answer that question. It's not that the…"
+    },
+    {
+      "index": 134,
+      "start": "00:25:44,880",
+      "end": "00:26:02,829",
+      "start_seconds": 1544.88,
+      "end_seconds": 1562.829,
+      "text": "Parijat Dube: as simple as a Stanford data said that, okay, the answer is in one of the sentences, literally there. It's not… it's not like that. The model has to understand the paragraph, and then basically comprehend it, and then answer a question. So…"
+    },
+    {
+      "index": 135,
+      "start": "00:26:03,830",
+      "end": "00:26:12,840",
+      "start_seconds": 1563.83,
+      "end_seconds": 1572.84,
+      "text": "Parijat Dube: and then answer… so given… not answer a question, given a question, but it has to select the candidate answers. So their candidate answers are…"
+    },
+    {
+      "index": 136,
+      "start": "00:26:12,890",
+      "end": "00:26:26,399",
+      "start_seconds": 1572.89,
+      "end_seconds": 1586.399,
+      "text": "Parijat Dube: true and false types answers, but asked in different ways, okay? So it has to select all the correct answers, okay? So they are… semantically, they are same answers, but…"
+    },
+    {
+      "index": 137,
+      "start": "00:26:26,410",
+      "end": "00:26:33,110",
+      "start_seconds": 1586.41,
+      "end_seconds": 1593.11,
+      "text": "Parijat Dube: they asked in different ways, like, yes, she recovered, yes, she was at Susan's party, so all of them…"
+    },
+    {
+      "index": 138,
+      "start": "00:26:33,150",
+      "end": "00:26:37,080",
+      "start_seconds": 1593.15,
+      "end_seconds": 1597.08,
+      "text": "Parijat Dube: are true, right? Okay. So…"
+    },
+    {
+      "index": 139,
+      "start": "00:26:37,130",
+      "end": "00:26:46,210",
+      "start_seconds": 1597.13,
+      "end_seconds": 1606.21,
+      "text": "Parijat Dube: So you can read this, and then you can see that it is not a simple tax, right? And it requires comprehension of the paragraph."
+    },
+    {
+      "index": 140,
+      "start": "00:26:46,400",
+      "end": "00:26:50,049",
+      "start_seconds": 1606.4,
+      "end_seconds": 1610.049,
+      "text": "Parijat Dube: Then, the next one is word and context."
+    },
+    {
+      "index": 141,
+      "start": "00:26:50,410",
+      "end": "00:27:01,470",
+      "start_seconds": 1610.41,
+      "end_seconds": 1621.47,
+      "text": "Parijat Dube: data corpus. So, what is Word in context? Basically, You have to disambiguate the…"
+    },
+    {
+      "index": 142,
+      "start": "00:27:01,740",
+      "end": "00:27:15,900",
+      "start_seconds": 1621.74,
+      "end_seconds": 1635.9,
+      "text": "Parijat Dube: sense in which of the word, based on the context, right? So, because… and this way… this type of tax is for, polyseamous words. So, polysemous words are those words…"
+    },
+    {
+      "index": 143,
+      "start": "00:27:15,950",
+      "end": "00:27:24,090",
+      "start_seconds": 1635.95,
+      "end_seconds": 1644.09,
+      "text": "Parijat Dube: Like, whose meaning change based on the… in different contexts, their meaning can be different, right? So…"
+    },
+    {
+      "index": 144,
+      "start": "00:27:24,960",
+      "end": "00:27:38,270",
+      "start_seconds": 1644.96,
+      "end_seconds": 1658.27,
+      "text": "Parijat Dube: Here it is, they are given two contexts, right, or two sentences, and the same word is used in the two contexts, right? Or two sentences, and then the tax is whether"
+    },
+    {
+      "index": 145,
+      "start": "00:27:38,780",
+      "end": "00:27:57,220",
+      "start_seconds": 1658.78,
+      "end_seconds": 1677.22,
+      "text": "Parijat Dube: the word that is used, or the target word, is it used in the same context, in the same context, or same sense, in the two sentences, or it is used in different sentences, right? For example, here, if you see at context 1,"
+    },
+    {
+      "index": 146,
+      "start": "00:27:57,430",
+      "end": "00:28:08,399",
+      "start_seconds": 1677.43,
+      "end_seconds": 1688.399,
+      "text": "Parijat Dube: the, it is room and board, right? And board is underlined. And in context 2, it says he nailed boards across the windows."
+    },
+    {
+      "index": 147,
+      "start": "00:28:08,590",
+      "end": "00:28:16,589",
+      "start_seconds": 1688.59,
+      "end_seconds": 1696.589,
+      "text": "Parijat Dube: And then, so the… if you look at the word board and boards, so, you… and you ask a question whether…"
+    },
+    {
+      "index": 148,
+      "start": "00:28:16,770",
+      "end": "00:28:24,049",
+      "start_seconds": 1696.77,
+      "end_seconds": 1704.049,
+      "text": "Parijat Dube: they are used in the same sense in both the context, then the answer is false, right? The true answer is false. The model has to"
+    },
+    {
+      "index": 149,
+      "start": "00:28:24,180",
+      "end": "00:28:26,459",
+      "start_seconds": 1704.18,
+      "end_seconds": 1706.459,
+      "text": "Parijat Dube: Predict the true answer here."
+    },
+    {
+      "index": 150,
+      "start": "00:28:36,150",
+      "end": "00:28:52,179",
+      "start_seconds": 1716.15,
+      "end_seconds": 1732.179,
+      "text": "Parijat Dube: Another task here is basically, multiple choice question-answering tasks. So, the model consists of a news article, like in this example, there's a news article from CNN, and then there is a closed"
+    },
+    {
+      "index": 151,
+      "start": "00:28:52,300",
+      "end": "00:29:11,950",
+      "start_seconds": 1732.3,
+      "end_seconds": 1751.95,
+      "text": "Parijat Dube: style question. Closed-style questions are, like, fill-in-the-blanks types of questions, right? And the… and then in the closed-style question, one of the entities marked out, right? And the model has to predict that entity, or predict that marked-out,"
+    },
+    {
+      "index": 152,
+      "start": "00:29:12,080",
+      "end": "00:29:17,949",
+      "start_seconds": 1752.08,
+      "end_seconds": 1757.949,
+      "text": "Parijat Dube: And that masked out word, so it's the same as fill… filling in that blank, right?"
+    },
+    {
+      "index": 153,
+      "start": "00:29:19,750",
+      "end": "00:29:34,939",
+      "start_seconds": 1759.75,
+      "end_seconds": 1774.939,
+      "text": "Parijat Dube: So now… and the model is given a list of possible entities in the provided passages. For example, if you look at this passage, there are a bunch of entities which are underlined, right? So, underlined are"
+    },
+    {
+      "index": 154,
+      "start": "00:29:35,860",
+      "end": "00:29:46,320",
+      "start_seconds": 1775.86,
+      "end_seconds": 1786.32,
+      "text": "Parijat Dube: the candidates, and then if you see here, the query is, for one, they can truthfully say, da-da-da, while discussing the DAS presidency."
+    },
+    {
+      "index": 155,
+      "start": "00:29:46,570",
+      "end": "00:30:06,430",
+      "start_seconds": 1786.57,
+      "end_seconds": 1806.43,
+      "text": "Parijat Dube: And the correct answer is U.S. here, US is underlined, but the model talks is… it is… it has to predict what should come here. And these are the underlined ones, are the choices available. So if the model can predict the right choice, here it is US, then it has done its job, okay?"
+    },
+    {
+      "index": 156,
+      "start": "00:30:14,710",
+      "end": "00:30:20,620",
+      "start_seconds": 1814.71,
+      "end_seconds": 1820.62,
+      "text": "Parijat Dube: So, you can see here, then, the next one is, again, an entailment tax."
+    },
+    {
+      "index": 157,
+      "start": "00:30:20,860",
+      "end": "00:30:22,030",
+      "start_seconds": 1820.86,
+      "end_seconds": 1822.03,
+      "text": "Parijat Dube: So…"
+    },
+    {
+      "index": 158,
+      "start": "00:30:22,220",
+      "end": "00:30:38,160",
+      "start_seconds": 1822.22,
+      "end_seconds": 1838.16,
+      "text": "Parijat Dube: this is a binary classification problem. You are given a text, and you are given an hypothesis, and basically, the hypothesis, it conforms the entailment text, so if it nots, it's false here, right?"
+    },
+    {
+      "index": 159,
+      "start": "00:30:38,520",
+      "end": "00:30:41,999",
+      "start_seconds": 1838.52,
+      "end_seconds": 1841.999,
+      "text": "Parijat Dube: This is an example of a false containment."
+    },
+    {
+      "index": 160,
+      "start": "00:30:42,360",
+      "end": "00:30:50,070",
+      "start_seconds": 1842.36,
+      "end_seconds": 1850.07,
+      "text": "Parijat Dube: Then, Weinograd Schema Challenge. So, Weinograd Schema Challenge is basically a core resolution task."
+    },
+    {
+      "index": 161,
+      "start": "00:30:50,120",
+      "end": "00:31:08,309",
+      "start_seconds": 1850.12,
+      "end_seconds": 1868.309,
+      "text": "Parijat Dube: And this is also one of the difficult tasks. So, in… in the code… sorry, co-reference resolution tags. So, in co-reference resolution tags, there are examples, and exam… each sample consists of a sentence, and then there is a pronoun there, and… and,"
+    },
+    {
+      "index": 162,
+      "start": "00:31:08,560",
+      "end": "00:31:11,990",
+      "start_seconds": 1868.56,
+      "end_seconds": 1871.99,
+      "text": "Parijat Dube: List of noun phrases from the sentence."
+    },
+    {
+      "index": 163,
+      "start": "00:31:12,370",
+      "end": "00:31:19,049",
+      "start_seconds": 1872.37,
+      "end_seconds": 1879.049,
+      "text": "Parijat Dube: And the model has to determine the correct referent of the pronoun. So here you can see it is"
+    },
+    {
+      "index": 164,
+      "start": "00:31:20,680",
+      "end": "00:31:30,840",
+      "start_seconds": 1880.68,
+      "end_seconds": 1890.84,
+      "text": "Parijat Dube: instead of a list of candidate of noun phrases, only one of the nouns, like Pete, is being underlined here. So, for…"
+    },
+    {
+      "index": 165,
+      "start": "00:31:30,950",
+      "end": "00:31:37,650",
+      "start_seconds": 1890.95,
+      "end_seconds": 1897.65,
+      "text": "Parijat Dube: superglue, they have made it simpler, whereas Binyanograd corpus has these markings, like."
+    },
+    {
+      "index": 166,
+      "start": "00:31:38,220",
+      "end": "00:31:41,610",
+      "start_seconds": 1898.22,
+      "end_seconds": 1901.61,
+      "text": "Parijat Dube: For example, here, the pronoun is he."
+    },
+    {
+      "index": 167,
+      "start": "00:31:42,040",
+      "end": "00:31:49,489",
+      "start_seconds": 1902.04,
+      "end_seconds": 1909.489,
+      "text": "Parijat Dube: it, the Vinograd, in the corpus, Mark is also underlined, and Pete is also underlined, right?"
+    },
+    {
+      "index": 168,
+      "start": "00:31:49,880",
+      "end": "00:31:57,040",
+      "start_seconds": 1909.88,
+      "end_seconds": 1917.04,
+      "text": "Parijat Dube: But to make the task simpler for the model, for superglue, they just choose one…"
+    },
+    {
+      "index": 169,
+      "start": "00:31:58,640",
+      "end": "00:32:03,709",
+      "start_seconds": 1918.64,
+      "end_seconds": 1923.709,
+      "text": "Parijat Dube: candidate, and the model has to say it's true or false. So…"
+    },
+    {
+      "index": 170,
+      "start": "00:32:04,080",
+      "end": "00:32:11,979",
+      "start_seconds": 1924.08,
+      "end_seconds": 1931.979,
+      "text": "Parijat Dube: In the original one, both of them were underlined, and the model has to pick the one, but here this model has to say true or false, right?"
+    },
+    {
+      "index": 171,
+      "start": "00:32:15,780",
+      "end": "00:32:30,669",
+      "start_seconds": 1935.78,
+      "end_seconds": 1950.669,
+      "text": "Parijat Dube: So, this is the, again, the superglue corpus, we have discussed that, and this is the leaderboard for superglue. So, same way as it is for glue, we also maintain a leaderboard for superglue."
+    },
+    {
+      "index": 172,
+      "start": "00:32:30,790",
+      "end": "00:32:31,690",
+      "start_seconds": 1950.79,
+      "end_seconds": 1951.69,
+      "text": "Parijat Dube: Okay?"
+    },
+    {
+      "index": 173,
+      "start": "00:32:35,920",
+      "end": "00:32:37,300",
+      "start_seconds": 1955.92,
+      "end_seconds": 1957.3,
+      "text": "Parijat Dube: Okay, then"
+    },
+    {
+      "index": 174,
+      "start": "00:32:37,400",
+      "end": "00:32:50,459",
+      "start_seconds": 1957.4,
+      "end_seconds": 1970.459,
+      "text": "Parijat Dube: Going beyond that, there was some more work, because this glue and super glue are only for understanding the language, English language, right? They were not for,"
+    },
+    {
+      "index": 175,
+      "start": "00:32:50,460",
+      "end": "00:33:08,359",
+      "start_seconds": 1970.46,
+      "end_seconds": 1988.359,
+      "text": "Parijat Dube: different types of different domains, like, or solving math, like, math question capabilities of the model, or answering questions from different domains, right? So those… those types of tasks were not there. So then there is this multi-tasks language understanding model, or MMLU,"
+    },
+    {
+      "index": 176,
+      "start": "00:33:08,360",
+      "end": "00:33:11,970",
+      "start_seconds": 1988.36,
+      "end_seconds": 1991.97,
+      "text": "Parijat Dube: That was, introduced in 2021."
+    },
+    {
+      "index": 177,
+      "start": "00:33:12,280",
+      "end": "00:33:15,169",
+      "start_seconds": 1992.28,
+      "end_seconds": 1995.169,
+      "text": "Parijat Dube: Right, and then there is this big bench."
+    },
+    {
+      "index": 178,
+      "start": "00:33:15,360",
+      "end": "00:33:21,099",
+      "start_seconds": 1995.36,
+      "end_seconds": 2001.099,
+      "text": "Parijat Dube: is another benchmark for large language models. So…"
+    },
+    {
+      "index": 179,
+      "start": "00:33:21,830",
+      "end": "00:33:28,320",
+      "start_seconds": 2001.83,
+      "end_seconds": 2008.32,
+      "text": "Parijat Dube: both Big Bench and Multitas language understanding, they have"
+    },
+    {
+      "index": 180,
+      "start": "00:33:28,380",
+      "end": "00:33:41,719",
+      "start_seconds": 2008.38,
+      "end_seconds": 2021.719,
+      "text": "Parijat Dube: tasks for different… for different domains also, right? It is not the single basic understanding of the language, but they have from science domain, from medical domain, from legal domain, from math domain, and so on."
+    },
+    {
+      "index": 181,
+      "start": "00:33:41,720",
+      "end": "00:33:49,179",
+      "start_seconds": 2021.72,
+      "end_seconds": 2029.179,
+      "text": "Parijat Dube: Right? And you can see that Big Bench has different variants here, like Big Bench Hard, Big Bench…"
+    },
+    {
+      "index": 182,
+      "start": "00:33:49,210",
+      "end": "00:33:52,400",
+      "start_seconds": 2029.21,
+      "end_seconds": 2032.4,
+      "text": "Parijat Dube: Big, big bench and light, because…"
+    },
+    {
+      "index": 183,
+      "start": "00:33:53,510",
+      "end": "00:33:56,099",
+      "start_seconds": 2033.51,
+      "end_seconds": 2036.099,
+      "text": "Parijat Dube: To even… because these are the…"
+    },
+    {
+      "index": 184,
+      "start": "00:33:56,520",
+      "end": "00:34:15,959",
+      "start_seconds": 2036.52,
+      "end_seconds": 2055.959,
+      "text": "Parijat Dube: these are different variants of the benchmark, right? Because when we benchmark also, sufficient amount of resources are needed for benchmarking, right? For running these large data sets, right? So, if you want to benchmark at a smaller scale, then you can have… work with a lighter version of"
+    },
+    {
+      "index": 185,
+      "start": "00:34:16,050",
+      "end": "00:34:18,049",
+      "start_seconds": 2056.05,
+      "end_seconds": 2058.049,
+      "text": "Parijat Dube: Big Bench, right?"
+    },
+    {
+      "index": 186,
+      "start": "00:34:23,800",
+      "end": "00:34:24,639",
+      "start_seconds": 2063.8,
+      "end_seconds": 2064.639,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 187,
+      "start": "00:34:24,949",
+      "end": "00:34:33,500",
+      "start_seconds": 2064.949,
+      "end_seconds": 2073.5,
+      "text": "Parijat Dube: Then there is this another benchmark, which is called Holistic Evaluation of Language Models, or HELM."
+    },
+    {
+      "index": 188,
+      "start": "00:34:33,550",
+      "end": "00:34:42,989",
+      "start_seconds": 2073.55,
+      "end_seconds": 2082.989,
+      "text": "Parijat Dube: So, in Helm, basically, they have… there's this concept of, scenarios and models, right?"
+    },
+    {
+      "index": 189,
+      "start": "00:34:43,000",
+      "end": "00:35:00,319",
+      "start_seconds": 2083.0,
+      "end_seconds": 2100.319,
+      "text": "Parijat Dube: So, there are different types of scenarios, and there are basically different types of scenarios here, so you can see that there is narrative-based question answers, there is natural questions, open book type… open book or closed book questions, and so on the open book."
+    },
+    {
+      "index": 190,
+      "start": "00:35:00,320",
+      "end": "00:35:13,429",
+      "start_seconds": 2100.32,
+      "end_seconds": 2113.429,
+      "text": "Parijat Dube: the… it's like you are provided the context, like the paragraph, and the model has to answer the question. Basically, the answer is somewhere in that paragraph, whereas in closed book, it has to answer it from its parametric memory, right?"
+    },
+    {
+      "index": 191,
+      "start": "00:35:13,550",
+      "end": "00:35:27,740",
+      "start_seconds": 2113.55,
+      "end_seconds": 2127.74,
+      "text": "Parijat Dube: Then, there is… MMLU is also part of Holistic Evaluations of Language Model, or HELM. There is Math Talks, then there is GSM8K, which is Grade School Mathematics."
+    },
+    {
+      "index": 192,
+      "start": "00:35:27,740",
+      "end": "00:35:36,210",
+      "start_seconds": 2127.74,
+      "end_seconds": 2136.21,
+      "text": "Parijat Dube: 8K stands for 8,000, problems there, and these are problems involving basic mathematic operations, right?"
+    },
+    {
+      "index": 193,
+      "start": "00:35:36,370",
+      "end": "00:35:49,919",
+      "start_seconds": 2136.37,
+      "end_seconds": 2149.919,
+      "text": "Parijat Dube: Then there is… it also has legal bench, which is benchmarking the models on legal documents, understanding MedQA for medical documents, question answering."
+    },
+    {
+      "index": 194,
+      "start": "00:35:49,920",
+      "end": "00:35:56,759",
+      "start_seconds": 2149.92,
+      "end_seconds": 2156.759,
+      "text": "Parijat Dube: WMT, and so on, right? So, it is basically, there are different scenarios you can create."
+    },
+    {
+      "index": 195,
+      "start": "00:35:56,760",
+      "end": "00:36:13,659",
+      "start_seconds": 2156.76,
+      "end_seconds": 2173.659,
+      "text": "Parijat Dube: For different domains, and then you can evaluate the models, and Helm also proposes different metrics here, so you can see that it is not just about accuracy or how well the model is performing in that task, like F1 score and so on."
+    },
+    {
+      "index": 196,
+      "start": "00:36:13,690",
+      "end": "00:36:28,469",
+      "start_seconds": 2173.69,
+      "end_seconds": 2188.469,
+      "text": "Parijat Dube: But they're also looking at the robustness of models, right? How susceptible they are to attacks. Then there are also fairness, bias, fairness…"
+    },
+    {
+      "index": 197,
+      "start": "00:36:28,750",
+      "end": "00:36:40,480",
+      "start_seconds": 2188.75,
+      "end_seconds": 2200.48,
+      "text": "Parijat Dube: Toxicity of the model, so the model is producing toxic contents, like, hateful words, or derogatory words, or… so those are called toxicity…"
+    },
+    {
+      "index": 198,
+      "start": "00:36:40,600",
+      "end": "00:36:48,049",
+      "start_seconds": 2200.6,
+      "end_seconds": 2208.049,
+      "text": "Parijat Dube: So, toxicity evaluation can also be done using Helm datasets, so that's why it's called holistic evaluation."
+    },
+    {
+      "index": 199,
+      "start": "00:36:48,320",
+      "end": "00:36:58,889",
+      "start_seconds": 2208.32,
+      "end_seconds": 2218.889,
+      "text": "Parijat Dube: And here you can see that there are these different scenarios, and then there are these different models. So, basically, you…"
+    },
+    {
+      "index": 200,
+      "start": "00:36:59,120",
+      "end": "00:37:04,820",
+      "start_seconds": 2219.12,
+      "end_seconds": 2224.82,
+      "text": "Parijat Dube: you… you… Take a model, and take a scenario, and then…"
+    },
+    {
+      "index": 201,
+      "start": "00:37:05,150",
+      "end": "00:37:13,240",
+      "start_seconds": 2225.15,
+      "end_seconds": 2233.24,
+      "text": "Parijat Dube: You can see that these scenarios are applicable for these models, these scenarios are applicable for these models, and so on, right?"
+    },
+    {
+      "index": 202,
+      "start": "00:37:16,370",
+      "end": "00:37:23,050",
+      "start_seconds": 2236.37,
+      "end_seconds": 2243.05,
+      "text": "Parijat Dube: Okay, so now let's talk about some basic metrics for LLM evaluation. Okay."
+    },
+    {
+      "index": 203,
+      "start": "00:37:24,000",
+      "end": "00:37:29,840",
+      "start_seconds": 2244.0,
+      "end_seconds": 2249.84,
+      "text": "Parijat Dube: So we will start with blue score and roux score, and how to calculate them."
+    },
+    {
+      "index": 204,
+      "start": "00:37:38,210",
+      "end": "00:37:48,769",
+      "start_seconds": 2258.21,
+      "end_seconds": 2268.769,
+      "text": "Parijat Dube: So let's look at these sentences here. So here, if you see this, there are two sentences here. One says, Mike really loves drinking tea."
+    },
+    {
+      "index": 205,
+      "start": "00:37:48,770",
+      "end": "00:38:02,339",
+      "start_seconds": 2268.77,
+      "end_seconds": 2282.339,
+      "text": "Parijat Dube: and the other is, Mike adore sipping tea. So they are semantically same sentences, right? Whereas, if you have a word… a sentence like, Mike does not drink coffee, and the other one, Mike does drink coffee, then"
+    },
+    {
+      "index": 206,
+      "start": "00:38:02,750",
+      "end": "00:38:15,340",
+      "start_seconds": 2282.75,
+      "end_seconds": 2295.34,
+      "text": "Parijat Dube: only one word is different there, right? There's a not here, and… but that makes the, the… these models… these are not… these are talking about opposite things, right? In one case, it… it loves…"
+    },
+    {
+      "index": 207,
+      "start": "00:38:15,340",
+      "end": "00:38:26,220",
+      "start_seconds": 2295.34,
+      "end_seconds": 2306.22,
+      "text": "Parijat Dube: And in other case, it does not drink coffee, or it doesn't… does not drink coffee. So, now the question is, earlier benchmarks were mostly looking at"
+    },
+    {
+      "index": 208,
+      "start": "00:38:26,220",
+      "end": "00:38:33,949",
+      "start_seconds": 2306.22,
+      "end_seconds": 2313.949,
+      "text": "Parijat Dube: lexical similarity between, in between, say, the reference text and the model-generated text, so…"
+    },
+    {
+      "index": 209,
+      "start": "00:38:33,950",
+      "end": "00:38:42,070",
+      "start_seconds": 2313.95,
+      "end_seconds": 2322.07,
+      "text": "Parijat Dube: They were mostly benchmarking, on, talks, like, summarization talks."
+    },
+    {
+      "index": 210,
+      "start": "00:38:42,070",
+      "end": "00:38:55,910",
+      "start_seconds": 2322.07,
+      "end_seconds": 2335.91,
+      "text": "Parijat Dube: So, summarization tasks is… the model is creating a summary, and then the idea is that… and then there is a reference summary, and the idea is that how much of the reference summary, which is, say, created by some expert."
+    },
+    {
+      "index": 211,
+      "start": "00:38:55,920",
+      "end": "00:39:00,009",
+      "start_seconds": 2335.92,
+      "end_seconds": 2340.009,
+      "text": "Parijat Dube: How much of the content there is recalled by your model, right?"
+    },
+    {
+      "index": 212,
+      "start": "00:39:00,650",
+      "end": "00:39:05,580",
+      "start_seconds": 2340.65,
+      "end_seconds": 2345.58,
+      "text": "Parijat Dube: So then there is this Rouge family, basically, which was for…"
+    },
+    {
+      "index": 213,
+      "start": "00:39:05,640",
+      "end": "00:39:23,839",
+      "start_seconds": 2345.64,
+      "end_seconds": 2363.839,
+      "text": "Parijat Dube: proposed for some radiation talks. So, let's look at how these ruse codes are calculated. So, there is no semantic matching here happening in these metrics that I am telling you. There are only lexical similarity, right, and are looking at just the words, and…"
+    },
+    {
+      "index": 214,
+      "start": "00:39:24,340",
+      "end": "00:39:40,949",
+      "start_seconds": 2364.34,
+      "end_seconds": 2380.949,
+      "text": "Parijat Dube: But then you can ask that, okay, why we need that when we have semantic similarity, right? When we can do… by using the embedding. So, firstly, lexical matching is much simpler, right? It's much efficient, you can run it on CPUs."
+    },
+    {
+      "index": 215,
+      "start": "00:39:40,950",
+      "end": "00:39:54,299",
+      "start_seconds": 2380.95,
+      "end_seconds": 2394.299,
+      "text": "Parijat Dube: You don't need… need GPUs for doing that. And, many a times, lexical matching, a high lexical score is basically… corresponds to, like,"
+    },
+    {
+      "index": 216,
+      "start": "00:39:54,600",
+      "end": "00:40:03,099",
+      "start_seconds": 2394.6,
+      "end_seconds": 2403.099,
+      "text": "Parijat Dube: it's correlated with a high… with a high semantic score also, right? So, let's see."
+    },
+    {
+      "index": 217,
+      "start": "00:40:07,530",
+      "end": "00:40:24,629",
+      "start_seconds": 2407.53,
+      "end_seconds": 2424.629,
+      "text": "Parijat Dube: Okay, so let's talk about these two metrics, Rouge and Blue, and as I said, that Rouge compares summary to one or more reference summaries, whereas BlueScore was developed for machine translation tasks."
+    },
+    {
+      "index": 218,
+      "start": "00:40:24,630",
+      "end": "00:40:38,940",
+      "start_seconds": 2424.63,
+      "end_seconds": 2438.94,
+      "text": "Parijat Dube: And it was, it compares machine-generated translation to, reference or human translations, right? So now, here in blue, precision is more impor… is the,"
+    },
+    {
+      "index": 219,
+      "start": "00:40:39,430",
+      "end": "00:40:45,919",
+      "start_seconds": 2439.43,
+      "end_seconds": 2445.919,
+      "text": "Parijat Dube: metric, whereas in Rouge, it is, recall is the metric mostly, right? So,"
+    },
+    {
+      "index": 220,
+      "start": "00:40:46,190",
+      "end": "00:40:51,260",
+      "start_seconds": 2446.19,
+      "end_seconds": 2451.26,
+      "text": "Parijat Dube: Let's look at the different metrics in the Rouge family of metrics."
+    },
+    {
+      "index": 221,
+      "start": "00:40:51,820",
+      "end": "00:40:58,149",
+      "start_seconds": 2451.82,
+      "end_seconds": 2458.149,
+      "text": "Parijat Dube: So, before that, let's do a quick terminology. So, basically."
+    },
+    {
+      "index": 222,
+      "start": "00:40:58,150",
+      "end": "00:41:15,120",
+      "start_seconds": 2458.15,
+      "end_seconds": 2475.12,
+      "text": "Parijat Dube: Here, we have, a sentence, and we talk about these terms, bigram. So, bigrams are a pair of words occurring together. Unigram is a single word, and engrams is n consecutive words, right? They make an engram, okay?"
+    },
+    {
+      "index": 223,
+      "start": "00:41:17,980",
+      "end": "00:41:27,299",
+      "start_seconds": 2477.98,
+      "end_seconds": 2487.299,
+      "text": "Parijat Dube: So, let's look at how Rouge 1 score is calculated. So, let's see that we have a reference sentence, say a human,"
+    },
+    {
+      "index": 224,
+      "start": "00:41:27,420",
+      "end": "00:41:40,640",
+      "start_seconds": 2487.42,
+      "end_seconds": 2500.64,
+      "text": "Parijat Dube: written, gold answer, and it says… it says it is cold outside. And then there is a generated output, which is generated by the machine, which says it is very cold outside, right? Cold outside and very cold outside."
+    },
+    {
+      "index": 225,
+      "start": "00:41:40,640",
+      "end": "00:41:54,999",
+      "start_seconds": 2500.64,
+      "end_seconds": 2514.999,
+      "text": "Parijat Dube: So, we will look at, firstly, the first metric is Rouge 1 recall. So, in Rouge 1 recall, we will look at the unigram matches between the reference and generated, divided by the unigrams in the reference, right?"
+    },
+    {
+      "index": 226,
+      "start": "00:41:55,060",
+      "end": "00:42:08,380",
+      "start_seconds": 2515.06,
+      "end_seconds": 2528.38,
+      "text": "Parijat Dube: So, if you… unigram means single words, so if you look at the common words between the reference and generated, you will see there are four common words. It is cold outside, it is present also, it is cold outside, right?"
+    },
+    {
+      "index": 227,
+      "start": "00:42:08,380",
+      "end": "00:42:17,489",
+      "start_seconds": 2528.38,
+      "end_seconds": 2537.489,
+      "text": "Parijat Dube: and you divide it by the unigrams in reference. So, reference is also 4. So, basically, the recall is, 1, right? Or 100% recall."
+    },
+    {
+      "index": 228,
+      "start": "00:42:17,650",
+      "end": "00:42:31,650",
+      "start_seconds": 2537.65,
+      "end_seconds": 2551.65,
+      "text": "Parijat Dube: Now, if I look at the Rouge 1 precision, then here the numerator is, again, the unigram matches, but divided by the unigrams in the generated, or in the output. So, in the output, there are 4, 5."
+    },
+    {
+      "index": 229,
+      "start": "00:42:31,830",
+      "end": "00:42:41,270",
+      "start_seconds": 2551.83,
+      "end_seconds": 2561.27,
+      "text": "Parijat Dube: Unigram, so it is 4x5. So, Ruse 1 precision is low. So, there is also Ruse 1F1, which is basically the…"
+    },
+    {
+      "index": 230,
+      "start": "00:42:42,170",
+      "end": "00:42:47,600",
+      "start_seconds": 2562.17,
+      "end_seconds": 2567.6,
+      "text": "Parijat Dube: In geometric mean of the precision and recall, right?"
+    },
+    {
+      "index": 231,
+      "start": "00:42:48,470",
+      "end": "00:42:49,260",
+      "start_seconds": 2568.47,
+      "end_seconds": 2569.26,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 232,
+      "start": "00:42:49,970",
+      "end": "00:42:51,330",
+      "start_seconds": 2569.97,
+      "end_seconds": 2571.33,
+      "text": "Parijat Dube: So now…"
+    },
+    {
+      "index": 233,
+      "start": "00:42:53,320",
+      "end": "00:43:01,499",
+      "start_seconds": 2573.32,
+      "end_seconds": 2581.499,
+      "text": "Parijat Dube: it comes out to 0.89. But if you look, think about this, if instead the model generated it is not cold outside."
+    },
+    {
+      "index": 234,
+      "start": "00:43:02,080",
+      "end": "00:43:07,570",
+      "start_seconds": 2582.08,
+      "end_seconds": 2587.57,
+      "text": "Parijat Dube: Right, which is opposite of what the reference is. That will also have a…"
+    },
+    {
+      "index": 235,
+      "start": "00:43:07,870",
+      "end": "00:43:11,869",
+      "start_seconds": 2587.87,
+      "end_seconds": 2591.869,
+      "text": "Parijat Dube: Rouge 1 score, or RF1 of Rouge 1,"
+    },
+    {
+      "index": 236,
+      "start": "00:43:12,300",
+      "end": "00:43:25,520",
+      "start_seconds": 2592.3,
+      "end_seconds": 2605.52,
+      "text": "Parijat Dube: As .89, you can think about that, right? Because just one word is different, right? So, it's also Rouge1F1 is 0.89. So, this is not a very strong metric then, right?"
+    },
+    {
+      "index": 237,
+      "start": "00:43:29,090",
+      "end": "00:43:41,969",
+      "start_seconds": 2609.09,
+      "end_seconds": 2621.969,
+      "text": "Parijat Dube: Then the other is a Rouge 2 score. So, 2 stands for diagrams, so now we are first looking at all the diagrams in the reference, and then also all the diagrams in the generated output."
+    },
+    {
+      "index": 238,
+      "start": "00:43:42,240",
+      "end": "00:43:56,129",
+      "start_seconds": 2622.24,
+      "end_seconds": 2636.129,
+      "text": "Parijat Dube: So, pairs of words occurring together, and then, again, we calculate rouge 2, recall, roux 2 precision and rouge to F1. So, here we are now, in the numerator, it is the bigrams matches between the"
+    },
+    {
+      "index": 239,
+      "start": "00:43:56,130",
+      "end": "00:44:05,649",
+      "start_seconds": 2636.13,
+      "end_seconds": 2645.649,
+      "text": "Parijat Dube: reference and the generated output. So, these are the diagrams. How many of them match? It is match, but it is here. Is cold match? No."
+    },
+    {
+      "index": 240,
+      "start": "00:44:05,670",
+      "end": "00:44:17,000",
+      "start_seconds": 2645.67,
+      "end_seconds": 2657.0,
+      "text": "Parijat Dube: Cold outside matches with cold outside, so 2 match… two diagrams match. So, diagram matches divided by the diagrams in reference, which is 3, 1, 2, 3, so it's 2 over 3."
+    },
+    {
+      "index": 241,
+      "start": "00:44:17,000",
+      "end": "00:44:29,989",
+      "start_seconds": 2657.0,
+      "end_seconds": 2669.989,
+      "text": "Parijat Dube: Similarly, RUS2 precision is same diagram matches, but divided by bigrams and output. So in output, there are 4 bigrams, so it's 2 over 4. And then you can calculate Rouge to F1 also, okay?"
+    },
+    {
+      "index": 242,
+      "start": "00:44:39,040",
+      "end": "00:44:55,490",
+      "start_seconds": 2679.04,
+      "end_seconds": 2695.49,
+      "text": "Parijat Dube: Now, there is another metric, which is called Rouge L-score. So, what is Rouge L score? So, L stands for longest common subsequence. So, this is a sequence, right? This is a sequence of strings, if you want a sequence of words."
+    },
+    {
+      "index": 243,
+      "start": "00:44:55,560",
+      "end": "00:45:15,159",
+      "start_seconds": 2695.56,
+      "end_seconds": 2715.159,
+      "text": "Parijat Dube: And we are looking for a longest common subsequence, which is longest common. So, let's see which is the longest common subsequence between the reference and the generated output here. So, here, the reference is it is cold outside, and generated is, it is very cold outside."
+    },
+    {
+      "index": 244,
+      "start": "00:45:15,160",
+      "end": "00:45:19,560",
+      "start_seconds": 2715.16,
+      "end_seconds": 2719.56,
+      "text": "Parijat Dube: It… if you start from 8, it is then is…"
+    },
+    {
+      "index": 245,
+      "start": "00:45:20,640",
+      "end": "00:45:34,699",
+      "start_seconds": 2720.64,
+      "end_seconds": 2734.699,
+      "text": "Parijat Dube: But it is cold is not here, so it is… is the… is one… one candidate. Now, from… starting from is, you see is cold, no, so that is gone. Then cold outside, okay, cold outside is here, so this is the second candidate."
+    },
+    {
+      "index": 246,
+      "start": "00:45:34,890",
+      "end": "00:45:39,290",
+      "start_seconds": 2734.89,
+      "end_seconds": 2739.29,
+      "text": "Parijat Dube: So, these two are the longest common subsequences."
+    },
+    {
+      "index": 247,
+      "start": "00:45:39,510",
+      "end": "00:45:54,849",
+      "start_seconds": 2739.51,
+      "end_seconds": 2754.849,
+      "text": "Parijat Dube: these pairs are some longest comma subsequences. It is, is here, it is, and cold outside, cold outside. So this is… the length of the longest comma subsequence is 2, right? There are two words. So now, we will calculate rouge, I'll recall."
+    },
+    {
+      "index": 248,
+      "start": "00:45:54,850",
+      "end": "00:46:00,780",
+      "start_seconds": 2754.85,
+      "end_seconds": 2760.78,
+      "text": "Parijat Dube: So, Rouge, I'll recall, is the longest common subsequence"
+    },
+    {
+      "index": 249,
+      "start": "00:46:00,780",
+      "end": "00:46:08,350",
+      "start_seconds": 2760.78,
+      "end_seconds": 2768.35,
+      "text": "Parijat Dube: between the generated and reference, and it is… it's not the subsequence, it is the length of that sequence, right? So it is 2,"
+    },
+    {
+      "index": 250,
+      "start": "00:46:08,350",
+      "end": "00:46:25,159",
+      "start_seconds": 2768.35,
+      "end_seconds": 2785.159,
+      "text": "Parijat Dube: divided by the unigrams in reference. So, unigrams in reference is still 4, 1, 2, 3, 4, so it's 2 over 4. Similarly, you will calculate rules appreciation, which is, again, the LCS, but now divided by the unigrams in output."
+    },
+    {
+      "index": 251,
+      "start": "00:46:25,160",
+      "end": "00:46:32,440",
+      "start_seconds": 2785.16,
+      "end_seconds": 2792.44,
+      "text": "Parijat Dube: So, output has 5, so it is 2 over… 2 over 5, so… and then we can calculate Rougel F1."
+    },
+    {
+      "index": 252,
+      "start": "00:46:32,630",
+      "end": "00:46:39,479",
+      "start_seconds": 2792.63,
+      "end_seconds": 2799.479,
+      "text": "Parijat Dube: Okay, so rouge is this collection of metrics, rouge 1, rouge 2, and Rouge L, and…"
+    },
+    {
+      "index": 253,
+      "start": "00:46:39,660",
+      "end": "00:46:45,429",
+      "start_seconds": 2799.66,
+      "end_seconds": 2805.429,
+      "text": "Parijat Dube: Now, let's look at the blue score. So, what are the problems with Rouge metric, okay?"
+    },
+    {
+      "index": 254,
+      "start": "00:46:50,420",
+      "end": "00:47:05,250",
+      "start_seconds": 2810.42,
+      "end_seconds": 2825.25,
+      "text": "Parijat Dube: Okay, so the first problem is, basically, let's say that the generated output is cold, cold, cold, cold, right? And if I calculate the RUS1 precision here, I will get,"
+    },
+    {
+      "index": 255,
+      "start": "00:47:06,890",
+      "end": "00:47:10,270",
+      "start_seconds": 2826.89,
+      "end_seconds": 2830.27,
+      "text": "Parijat Dube: Unigra matches if… I count…"
+    },
+    {
+      "index": 256,
+      "start": "00:47:11,940",
+      "end": "00:47:23,040",
+      "start_seconds": 2831.94,
+      "end_seconds": 2843.04,
+      "text": "Parijat Dube: even if the word is repeated, but if I look at unigra matches, I will get 4, right? Because cold is present in reference, and cold is cold matches."
+    },
+    {
+      "index": 257,
+      "start": "00:47:23,040",
+      "end": "00:47:35,059",
+      "start_seconds": 2843.04,
+      "end_seconds": 2855.059,
+      "text": "Parijat Dube: this code also matches with the reference, this cold, so this code. So, I will get a appreciation, if I just do it naively, I will get a precision of 1. But this is incorrect, right? So, my… this is…"
+    },
+    {
+      "index": 258,
+      "start": "00:47:36,010",
+      "end": "00:47:52,750",
+      "start_seconds": 2856.01,
+      "end_seconds": 2872.75,
+      "text": "Parijat Dube: this is showing you the wrong picture. I will not say it is incorrect. So then you have to, you can define a clip criteria in the sense that you clip the unigram matches. Like, if the same word is there, then you just clip it to 1, right? So, unless…"
+    },
+    {
+      "index": 259,
+      "start": "00:47:53,040",
+      "end": "00:48:07,009",
+      "start_seconds": 2873.04,
+      "end_seconds": 2887.009,
+      "text": "Parijat Dube: the reference also has 2 cold. Like, if the reference has, it is cold, cold outside, and the generated output has 4 colds, then basically you clip it at 2. So you clip it at the number of,"
+    },
+    {
+      "index": 260,
+      "start": "00:48:07,230",
+      "end": "00:48:10,179",
+      "start_seconds": 2887.23,
+      "end_seconds": 2890.179,
+      "text": "Parijat Dube: Times that word appears in the"
+    },
+    {
+      "index": 261,
+      "start": "00:48:10,600",
+      "end": "00:48:25,239",
+      "start_seconds": 2890.6,
+      "end_seconds": 2905.239,
+      "text": "Parijat Dube: reference, right? So, clip, if you… here, it is only appears once. You clip it, so the numerator becomes 1, and the modified precision will be 0.25 here, okay? So now."
+    },
+    {
+      "index": 262,
+      "start": "00:48:26,440",
+      "end": "00:48:28,590",
+      "start_seconds": 2906.44,
+      "end_seconds": 2908.59,
+      "text": "Parijat Dube: Right. So…"
+    },
+    {
+      "index": 263,
+      "start": "00:48:30,160",
+      "end": "00:48:45,700",
+      "start_seconds": 2910.16,
+      "end_seconds": 2925.7,
+      "text": "Parijat Dube: Now, there is another problem here, right? So, the model can only, say, generate the output as cold, just one word, cold, and then it will also have a precision of, basically 1, right? Or 100%, right?"
+    },
+    {
+      "index": 264,
+      "start": "00:48:45,760",
+      "end": "00:48:55,709",
+      "start_seconds": 2925.76,
+      "end_seconds": 2935.709,
+      "text": "Parijat Dube: Because cold is present in the reference. So, they also penalize the models for brevity. So, basically, and that is done both in,"
+    },
+    {
+      "index": 265,
+      "start": "00:48:55,890",
+      "end": "00:49:13,659",
+      "start_seconds": 2935.89,
+      "end_seconds": 2953.659,
+      "text": "Parijat Dube: like, that you can do. So, in blue's code, they do that. So, if the model is very, like, the output is very small, like, if it is smaller than the reference output in terms of the number of words, then it is penalized, okay? So…"
+    },
+    {
+      "index": 266,
+      "start": "00:49:14,560",
+      "end": "00:49:21,260",
+      "start_seconds": 2954.56,
+      "end_seconds": 2961.26,
+      "text": "Parijat Dube: And this is an example of the modified precision. So this is showing that the modified precision itself has problem."
+    },
+    {
+      "index": 267,
+      "start": "00:49:21,270",
+      "end": "00:49:41,210",
+      "start_seconds": 2961.27,
+      "end_seconds": 2981.21,
+      "text": "Parijat Dube: If it is you're working with low grams, like 1 gram or 2 gram or so. So, here, if you see that this, this phrase, outside cold, it is, if you apply modified precision to it, it will also show a precision of 1.0, right, or 100%."
+    },
+    {
+      "index": 268,
+      "start": "00:49:41,210",
+      "end": "00:49:50,580",
+      "start_seconds": 2981.21,
+      "end_seconds": 2990.58,
+      "text": "Parijat Dube: But this does not make any sense outside cold it is. So, that's why these metrics are, not doing any semantic,"
+    },
+    {
+      "index": 269,
+      "start": "00:49:50,620",
+      "end": "00:49:55,940",
+      "start_seconds": 2990.62,
+      "end_seconds": 2995.94,
+      "text": "Parijat Dube: They're not going into the embedding space to get the semantic meaning, okay?"
+    },
+    {
+      "index": 270,
+      "start": "00:50:06,910",
+      "end": "00:50:09,639",
+      "start_seconds": 3006.91,
+      "end_seconds": 3009.639,
+      "text": "Parijat Dube: Okay, so now,"
+    },
+    {
+      "index": 271,
+      "start": "00:50:11,810",
+      "end": "00:50:20,259",
+      "start_seconds": 3011.81,
+      "end_seconds": 3020.259,
+      "text": "Parijat Dube: Yeah, so now let's look at another set of metrics, which is blue matrix. So blue is basically,"
+    },
+    {
+      "index": 272,
+      "start": "00:50:21,320",
+      "end": "00:50:37,520",
+      "start_seconds": 3021.32,
+      "end_seconds": 3037.52,
+      "text": "Parijat Dube: and average metric of precision across a range of engram sizes, and then that precision, you also weigh it by this brevity penalty, right? So…"
+    },
+    {
+      "index": 273,
+      "start": "00:50:39,360",
+      "end": "00:50:46,390",
+      "start_seconds": 3039.36,
+      "end_seconds": 3046.39,
+      "text": "Parijat Dube: So, you can look for the exact formula for blue. So,"
+    },
+    {
+      "index": 274,
+      "start": "00:50:46,760",
+      "end": "00:50:52,310",
+      "start_seconds": 3046.76,
+      "end_seconds": 3052.31,
+      "text": "Parijat Dube: These engrams are typically from 1 to 4, so you calculate precision"
+    },
+    {
+      "index": 275,
+      "start": "00:50:52,690",
+      "end": "00:50:58,390",
+      "start_seconds": 3052.69,
+      "end_seconds": 3058.39,
+      "text": "Parijat Dube: of the generated text for unigram, bigram, trigram, and 4 grams."
+    },
+    {
+      "index": 276,
+      "start": "00:50:58,410",
+      "end": "00:51:16,369",
+      "start_seconds": 3058.41,
+      "end_seconds": 3076.369,
+      "text": "Parijat Dube: And then you take some type of weighted average of those precision to get the blue score. And here it is shown the blue score. There's a reference, and there are different generated outputs, and there you can see that the blue score for seemingly very similar outputs can be very different also."
+    },
+    {
+      "index": 277,
+      "start": "00:51:22,240",
+      "end": "00:51:23,120",
+      "start_seconds": 3082.24,
+      "end_seconds": 3083.12,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 278,
+      "start": "00:51:23,370",
+      "end": "00:51:31,490",
+      "start_seconds": 3083.37,
+      "end_seconds": 3091.49,
+      "text": "Parijat Dube: Let's… just give me one minute, I will be back, okay? I just need some water, okay?"
+    },
+    {
+      "index": 279,
+      "start": "00:53:08,520",
+      "end": "00:53:21,200",
+      "start_seconds": 3188.52,
+      "end_seconds": 3201.2,
+      "text": "Parijat Dube: Okay, so let's continue. So now, let's talk about some inference-level metrics. So when you make inference for models, what are the performance metrics you can track?"
+    },
+    {
+      "index": 280,
+      "start": "00:53:21,500",
+      "end": "00:53:28,600",
+      "start_seconds": 3201.5,
+      "end_seconds": 3208.6,
+      "text": "Parijat Dube: You can look at, number of completed requests per minute, number of inference requests completed per minute."
+    },
+    {
+      "index": 281,
+      "start": "00:53:28,840",
+      "end": "00:53:36,350",
+      "start_seconds": 3208.84,
+      "end_seconds": 3216.35,
+      "text": "Parijat Dube: you can look at, time to first token, or TTFT. So, it's basically how long…"
+    },
+    {
+      "index": 282,
+      "start": "00:53:37,150",
+      "end": "00:53:42,879",
+      "start_seconds": 3217.15,
+      "end_seconds": 3222.879,
+      "text": "Parijat Dube: Before, the model returns the first token, right? So…"
+    },
+    {
+      "index": 283,
+      "start": "00:53:43,400",
+      "end": "00:53:53,580",
+      "start_seconds": 3223.4,
+      "end_seconds": 3233.58,
+      "text": "Parijat Dube: To return the first token, the model has to calculate these keys and values associated with all the… all the…"
+    },
+    {
+      "index": 284,
+      "start": "00:53:54,350",
+      "end": "00:54:03,170",
+      "start_seconds": 3234.35,
+      "end_seconds": 3243.17,
+      "text": "Parijat Dube: tokens you provided in the context, right? So… and then… so then… and then it may… when doing… when it is doing the…"
+    },
+    {
+      "index": 285,
+      "start": "00:54:03,400",
+      "end": "00:54:15,579",
+      "start_seconds": 3243.4,
+      "end_seconds": 3255.579,
+      "text": "Parijat Dube: forward pass, right? And so it is calculating these keys and values, and then it generates the first token, but then the subsequent tokens, if the model is doing some"
+    },
+    {
+      "index": 286,
+      "start": "00:54:15,580",
+      "end": "00:54:25,500",
+      "start_seconds": 3255.58,
+      "end_seconds": 3265.5,
+      "text": "Parijat Dube: key-value caching, right? So then, subsequent token generations may not take that much time, or that much computations, right? So, that's why…"
+    },
+    {
+      "index": 287,
+      "start": "00:54:25,930",
+      "end": "00:54:33,910",
+      "start_seconds": 3265.93,
+      "end_seconds": 3273.91,
+      "text": "Parijat Dube: Time to first token is always much larger than time to generate subsequent tokens."
+    },
+    {
+      "index": 288,
+      "start": "00:54:33,910",
+      "end": "00:54:46,090",
+      "start_seconds": 3273.91,
+      "end_seconds": 3286.09,
+      "text": "Parijat Dube: Right? Then there is inter-token latency, ITL, so basically it is the average time between the generation of consecutive tokens. Sometimes the model gives a streaming response for then."
+    },
+    {
+      "index": 289,
+      "start": "00:54:46,090",
+      "end": "00:55:00,929",
+      "start_seconds": 3286.09,
+      "end_seconds": 3300.929,
+      "text": "Parijat Dube: This matters, like, average time between consecuted token, but sometimes the models, if it is in non-streaming mode, it will generate the entire response, and then just flush out the entire response, so… in one go, right?"
+    },
+    {
+      "index": 290,
+      "start": "00:55:01,730",
+      "end": "00:55:17,380",
+      "start_seconds": 3301.73,
+      "end_seconds": 3317.38,
+      "text": "Parijat Dube: Right. So then, the next one is end-to-end latency. So, end-to-end latency is, same as the average output length of tokens multiplied by the inter-token latency. So, how much time it took,"
+    },
+    {
+      "index": 291,
+      "start": "00:55:20,020",
+      "end": "00:55:27,490",
+      "start_seconds": 3320.02,
+      "end_seconds": 3327.49,
+      "text": "Parijat Dube: So, basically, how much time it took to generate the entire output, starting from the first token till the last token."
+    },
+    {
+      "index": 292,
+      "start": "00:55:27,580",
+      "end": "00:55:46,919",
+      "start_seconds": 3327.58,
+      "end_seconds": 3346.919,
+      "text": "Parijat Dube: And then cost is basically also an important metric, because these API providers for different model inferencing, then they can, they can have different costs, right, of generation of tokens, so they know, they can,"
+    },
+    {
+      "index": 293,
+      "start": "00:55:47,460",
+      "end": "00:55:54,240",
+      "start_seconds": 3347.46,
+      "end_seconds": 3354.24,
+      "text": "Parijat Dube: Trade off other metrics, like they can provide you a faster time to first token, or"
+    },
+    {
+      "index": 294,
+      "start": "00:55:54,460",
+      "end": "00:56:13,680",
+      "start_seconds": 3354.46,
+      "end_seconds": 3373.68,
+      "text": "Parijat Dube: or they can reduce the inter-token latency, but then they may charge you more, because then they are, they are running the model on multiple GPUs, or using some high-end GPUs, right? So that's why, for… even for the same model, the cost,"
+    },
+    {
+      "index": 295,
+      "start": "00:56:13,830",
+      "end": "00:56:32,920",
+      "start_seconds": 3373.83,
+      "end_seconds": 3392.92,
+      "text": "Parijat Dube: charged by different service providers, can be different, right? And we'll see later there. So, cost per typical request is also because, especially nowadays, when we are using these models for almost everything, from writing codes to… to debugging them, and…"
+    },
+    {
+      "index": 296,
+      "start": "00:56:32,920",
+      "end": "00:56:35,640",
+      "start_seconds": 3392.92,
+      "end_seconds": 3395.64,
+      "text": "Parijat Dube: We… we tip…"
+    },
+    {
+      "index": 297,
+      "start": "00:56:35,640",
+      "end": "00:56:55,079",
+      "start_seconds": 3395.64,
+      "end_seconds": 3415.079,
+      "text": "Parijat Dube: processing data, we typically generate lots of amounts of tokens, right? And then the token costs can become prohibitively very high, especially when you're working for companies, and you're using it for writing codes, then mod… then very quickly, the…"
+    },
+    {
+      "index": 298,
+      "start": "00:56:55,400",
+      "end": "00:57:10,020",
+      "start_seconds": 3415.4,
+      "end_seconds": 3430.02,
+      "text": "Parijat Dube: cost, your token usage cost, these companies, they track also their token usage cost per employee. Their token usage cost can become very high, and that can be a significant financial"
+    },
+    {
+      "index": 299,
+      "start": "00:57:10,020",
+      "end": "00:57:25,150",
+      "start_seconds": 3430.02,
+      "end_seconds": 3445.15,
+      "text": "Parijat Dube: overhead for the company also, right? So, though it is improving the efficiency, because you are using these tools so you can develop code and provide solutions much faster, so you can respond to your customers much faster, but"
+    },
+    {
+      "index": 300,
+      "start": "00:57:25,150",
+      "end": "00:57:36,300",
+      "start_seconds": 3445.15,
+      "end_seconds": 3456.3,
+      "text": "Parijat Dube: Again, so then this additional cost of inferencing from the model comes, and that's why this cost is also an important metric for LLM inference, okay?"
+    },
+    {
+      "index": 301,
+      "start": "00:57:39,620",
+      "end": "00:57:46,789",
+      "start_seconds": 3459.62,
+      "end_seconds": 3466.789,
+      "text": "Parijat Dube: Okay, so now, going… switching gears, we'll talk about metrics for the reasoning capabilities of LLMs, right?"
+    },
+    {
+      "index": 302,
+      "start": "00:57:51,460",
+      "end": "00:57:53,689",
+      "start_seconds": 3471.46,
+      "end_seconds": 3473.689,
+      "text": "Parijat Dube: So, in your class, you…"
+    },
+    {
+      "index": 303,
+      "start": "00:57:53,860",
+      "end": "00:58:04,919",
+      "start_seconds": 3473.86,
+      "end_seconds": 3484.919,
+      "text": "Parijat Dube: must have studied different types of reasoning prompts for the model, right? Like, you have studied chain of thought, tree of thought, or react prompting."
+    },
+    {
+      "index": 304,
+      "start": "00:58:04,920",
+      "end": "00:58:13,190",
+      "start_seconds": 3484.92,
+      "end_seconds": 3493.19,
+      "text": "Parijat Dube: So, the idea is that we are not just asking the model to give an answer, but we are also asking the model to tell us"
+    },
+    {
+      "index": 305,
+      "start": "00:58:13,190",
+      "end": "00:58:28,390",
+      "start_seconds": 3493.19,
+      "end_seconds": 3508.39,
+      "text": "Parijat Dube: how it reads the answer, right? To go over its thought process or reasoning process to arrive at an answer, so that we can… and many a times, we have seen that when we are prompting the model"
+    },
+    {
+      "index": 306,
+      "start": "00:58:28,390",
+      "end": "00:58:37,689",
+      "start_seconds": 3508.39,
+      "end_seconds": 3517.689,
+      "text": "Parijat Dube: to reason its steps, right? It improves, firstly, it improves the interpretability of the model, right? We understand that how the model is"
+    },
+    {
+      "index": 307,
+      "start": "00:58:38,180",
+      "end": "00:58:47,529",
+      "start_seconds": 3518.18,
+      "end_seconds": 3527.529,
+      "text": "Parijat Dube: Processing in the… our context, and how it is using the context that we have provided to achieve a solution, or to provide an answer."
+    },
+    {
+      "index": 308,
+      "start": "00:58:47,530",
+      "end": "00:59:01,040",
+      "start_seconds": 3527.53,
+      "end_seconds": 3541.04,
+      "text": "Parijat Dube: So, it helps us to improve model interpretability, and there are many works in which they are looking at nowadays the reasoning of the model as a tool to interpret the models itself, right? So, there are other works in which they look at"
+    },
+    {
+      "index": 309,
+      "start": "00:59:01,040",
+      "end": "00:59:17,750",
+      "start_seconds": 3541.04,
+      "end_seconds": 3557.75,
+      "text": "Parijat Dube: the activations have different layers, and there's this mechanistic interpretability, or mechanistic Jacobian lens, and whatever. But those techniques, they look at the activations of the, of the models, at different layers, right? To understand… to interpret the model, like, what are the…"
+    },
+    {
+      "index": 310,
+      "start": "00:59:17,750",
+      "end": "00:59:29,499",
+      "start_seconds": 3557.75,
+      "end_seconds": 3569.499,
+      "text": "Parijat Dube: concepts of what are the features the model is capturing at different layers, right? So, depending upon which of the activations get excited at different layers, or have"
+    },
+    {
+      "index": 311,
+      "start": "00:59:29,500",
+      "end": "00:59:43,469",
+      "start_seconds": 3569.5,
+      "end_seconds": 3583.469,
+      "text": "Parijat Dube: They can understand… they do ablation studies to understand the interpretability of the model, but there's another line of work in which they look at the reasoning traces of the models to understand the interpretability of the model, right?"
+    },
+    {
+      "index": 312,
+      "start": "00:59:43,470",
+      "end": "00:59:58,810",
+      "start_seconds": 3583.47,
+      "end_seconds": 3598.81,
+      "text": "Parijat Dube: So, that is some recent work that is going on, and if you are interested, you can look into it. So, but here we are trying to understand metrics for, basically benchmarking the reasoning capabilities of model. So…"
+    },
+    {
+      "index": 313,
+      "start": "00:59:59,340",
+      "end": "01:00:14,239",
+      "start_seconds": 3599.34,
+      "end_seconds": 3614.239,
+      "text": "Parijat Dube: The problem is, you can always ask another LLM to judge a reasoning trace, but that is, subjective,"
+    },
+    {
+      "index": 314,
+      "start": "01:00:14,690",
+      "end": "01:00:30,909",
+      "start_seconds": 3614.69,
+      "end_seconds": 3630.909,
+      "text": "Parijat Dube: basically subjective evaluation of the reasoning, right, by another LLM. But if you want some objective evaluation, so you have to come up with some metrics, and objective evaluation of the reasoning, because reasoning is what? Reasoning is simply a…"
+    },
+    {
+      "index": 315,
+      "start": "01:00:30,910",
+      "end": "01:00:35,749",
+      "start_seconds": 3630.91,
+      "end_seconds": 3635.749,
+      "text": "Parijat Dube: natural language race, right? It is like, so…"
+    },
+    {
+      "index": 316,
+      "start": "01:00:36,150",
+      "end": "01:00:40,810",
+      "start_seconds": 3636.15,
+      "end_seconds": 3640.81,
+      "text": "Parijat Dube: And how to come up with an objective metrics for studying the"
+    },
+    {
+      "index": 317,
+      "start": "01:00:40,870",
+      "end": "01:00:57,490",
+      "start_seconds": 3640.87,
+      "end_seconds": 3657.49,
+      "text": "Parijat Dube: the correctness of the reasoning. Because models may arrive at the right answer, but their reasoning may be flawed. And you want to basically measure… have some metrics to see if the reasoning is correct or not, right?"
+    },
+    {
+      "index": 318,
+      "start": "01:00:58,630",
+      "end": "01:01:15,080",
+      "start_seconds": 3658.63,
+      "end_seconds": 3675.08,
+      "text": "Parijat Dube: So, you want to answer this question that how often the reasoning steps that the model is providing because of these different prompts, where we try to elicit the model reasoning, are actually supporting the final"
+    },
+    {
+      "index": 319,
+      "start": "01:01:15,620",
+      "end": "01:01:19,989",
+      "start_seconds": 3675.62,
+      "end_seconds": 3679.989,
+      "text": "Parijat Dube: tax prediction that the model has provided, okay?"
+    },
+    {
+      "index": 320,
+      "start": "01:01:26,420",
+      "end": "01:01:27,480",
+      "start_seconds": 3686.42,
+      "end_seconds": 3687.48,
+      "text": "Parijat Dube: So"
+    },
+    {
+      "index": 321,
+      "start": "01:01:27,570",
+      "end": "01:01:45,819",
+      "start_seconds": 3687.57,
+      "end_seconds": 3705.819,
+      "text": "Parijat Dube: Here is an example of two short reasonings. So, you can see that there is a context, then there is a question, and then there is an explanation. So, this is the reasoning, and then there's another context, a question, and an explanation. So, these are two short examples are provided."
+    },
+    {
+      "index": 322,
+      "start": "01:01:45,820",
+      "end": "01:02:00,809",
+      "start_seconds": 3705.82,
+      "end_seconds": 3720.809,
+      "text": "Parijat Dube: And then, the model is provided a context and a question, and because of these two short examples, the model also provides a step-by-step reasoning here, right? So, here you can see that,"
+    },
+    {
+      "index": 323,
+      "start": "01:02:00,910",
+      "end": "01:02:03,570",
+      "start_seconds": 3720.91,
+      "end_seconds": 3723.57,
+      "text": "Parijat Dube: Let's look at this example, or…"
+    },
+    {
+      "index": 324,
+      "start": "01:02:03,770",
+      "end": "01:02:11,970",
+      "start_seconds": 3723.77,
+      "end_seconds": 3731.97,
+      "text": "Parijat Dube: Yeah. So, the context is John wakes to the sound of his children giggling outside the door."
+    },
+    {
+      "index": 325,
+      "start": "01:02:12,270",
+      "end": "01:02:18,019",
+      "start_seconds": 3732.27,
+      "end_seconds": 3738.019,
+      "text": "Parijat Dube: They bust in and say Happy Father's Day with a plate full of food."
+    },
+    {
+      "index": 326,
+      "start": "01:02:18,340",
+      "end": "01:02:22,040",
+      "start_seconds": 3738.34,
+      "end_seconds": 3742.04,
+      "text": "Parijat Dube: 2022 has been a great year, right?"
+    },
+    {
+      "index": 327,
+      "start": "01:02:22,190",
+      "end": "01:02:35,950",
+      "start_seconds": 3742.19,
+      "end_seconds": 3755.95,
+      "text": "Parijat Dube: So now you can see that this is a logical inferencing task. This is the context. The question is, can we infer that John was born before the inauguration of Barack Obama, right?"
+    },
+    {
+      "index": 328,
+      "start": "01:02:36,140",
+      "end": "01:02:37,380",
+      "start_seconds": 3756.14,
+      "end_seconds": 3757.38,
+      "text": "Parijat Dube: So…"
+    },
+    {
+      "index": 329,
+      "start": "01:02:37,560",
+      "end": "01:02:51,760",
+      "start_seconds": 3757.56,
+      "end_seconds": 3771.76,
+      "text": "Parijat Dube: the model has to make a logical inference, and these are the right reasoning, which is provided as an example to the model. So, it goes about what are the different steps, and then it provides a final answer. So, it says…"
+    },
+    {
+      "index": 330,
+      "start": "01:02:51,880",
+      "end": "01:03:10,920",
+      "start_seconds": 3771.88,
+      "end_seconds": 3790.92,
+      "text": "Parijat Dube: We can infer that John is a father, right? Because of his children, right? Which is the sound of his children. We can infer that the current year is 2022, because it is provided. Then Barack Obama was inaugurated in 2009, so it's been 13 years."
+    },
+    {
+      "index": 331,
+      "start": "01:03:11,490",
+      "end": "01:03:14,569",
+      "start_seconds": 3791.49,
+      "end_seconds": 3794.569,
+      "text": "Parijat Dube: since Obama's inauguration, 2022,"
+    },
+    {
+      "index": 332,
+      "start": "01:03:15,050",
+      "end": "01:03:29,139",
+      "start_seconds": 3795.05,
+      "end_seconds": 3809.139,
+      "text": "Parijat Dube: And John's children are old enough to speak because they say, Happy Father's Day, so if John was born after Obama's inauguration, then he would have been younger than 10 years when he had children, right?"
+    },
+    {
+      "index": 333,
+      "start": "01:03:29,180",
+      "end": "01:03:49,020",
+      "start_seconds": 3809.18,
+      "end_seconds": 3829.02,
+      "text": "Parijat Dube: So, from this, we can infer that the answer is yes, that John was born before the inauguration of Barack Obama. So, this is the entire reasoning, correct reasoning. This is another example. Now, when you provide the model, this context, which says Shelly is from Virginia."
+    },
+    {
+      "index": 334,
+      "start": "01:03:49,080",
+      "end": "01:03:55,070",
+      "start_seconds": 3829.08,
+      "end_seconds": 3835.07,
+      "text": "Parijat Dube: But is visiting the city with that famous market where they throw the fish."
+    },
+    {
+      "index": 335,
+      "start": "01:03:56,540",
+      "end": "01:04:02,750",
+      "start_seconds": 3836.54,
+      "end_seconds": 3842.75,
+      "text": "Parijat Dube: full stop, or period, going home next Tuesday, right? So now."
+    },
+    {
+      "index": 336,
+      "start": "01:04:02,880",
+      "end": "01:04:09,829",
+      "start_seconds": 3842.88,
+      "end_seconds": 3849.829,
+      "text": "Parijat Dube: And then the question is, is it likely that Shelly will be near the Pacific Ocean this weekend?"
+    },
+    {
+      "index": 337,
+      "start": "01:04:10,410",
+      "end": "01:04:27,799",
+      "start_seconds": 3850.41,
+      "end_seconds": 3867.799,
+      "text": "Parijat Dube: So, let's look at the reasoning provided by the model. So, this is this particular model called Text DaVinci, and this is an old example, but here, there are two types of models when they do the reasoning. One is…"
+    },
+    {
+      "index": 338,
+      "start": "01:04:27,910",
+      "end": "01:04:40,899",
+      "start_seconds": 3867.91,
+      "end_seconds": 3880.899,
+      "text": "Parijat Dube: they first provide the answer, and then they do post-hoc reasoning, like, they… they… then they tell why did they achieve this answer, and they provide a reasoning. The other types of model is they first provide the reasoning, like this."
+    },
+    {
+      "index": 339,
+      "start": "01:04:41,180",
+      "end": "01:04:49,540",
+      "start_seconds": 3881.18,
+      "end_seconds": 3889.54,
+      "text": "Parijat Dube: Right? And then they say the answer. So this model is basically first providing the conclusion, and then it goes over the"
+    },
+    {
+      "index": 340,
+      "start": "01:04:50,400",
+      "end": "01:04:56,469",
+      "start_seconds": 3890.4,
+      "end_seconds": 3896.469,
+      "text": "Parijat Dube: steps of… or reasoning steps of why it reached this conclusion. So, it says."
+    },
+    {
+      "index": 341,
+      "start": "01:04:56,570",
+      "end": "01:05:00,269",
+      "start_seconds": 3896.57,
+      "end_seconds": 3900.269,
+      "text": "Parijat Dube: No, it is not likely that Shelly will be near."
+    },
+    {
+      "index": 342,
+      "start": "01:05:00,630",
+      "end": "01:05:02,979",
+      "start_seconds": 3900.63,
+      "end_seconds": 3902.979,
+      "text": "Parijat Dube: the Pacific Ocean this weekend."
+    },
+    {
+      "index": 343,
+      "start": "01:05:03,870",
+      "end": "01:05:11,789",
+      "start_seconds": 3903.87,
+      "end_seconds": 3911.789,
+      "text": "Parijat Dube: And then it says that Shelly is from Virginia, which is right, which is on the east coast of the United States, so that is fine."
+    },
+    {
+      "index": 344,
+      "start": "01:05:12,040",
+      "end": "01:05:20,050",
+      "start_seconds": 3912.04,
+      "end_seconds": 3920.05,
+      "text": "Parijat Dube: The second one, it says that Pacific Ocean is on the west coast, okay? Third, it says, is Shelly is visiting a city"
+    },
+    {
+      "index": 345,
+      "start": "01:05:20,980",
+      "end": "01:05:34,329",
+      "start_seconds": 3920.98,
+      "end_seconds": 3934.329,
+      "text": "Parijat Dube: with a famous market, which could be anywhere in the world. That is also fine, but it is not using this additional information, that famous market, where they throw the fish."
+    },
+    {
+      "index": 346,
+      "start": "01:05:34,590",
+      "end": "01:05:48,629",
+      "start_seconds": 3934.59,
+      "end_seconds": 3948.629,
+      "text": "Parijat Dube: There is this pike market in, I think, Seattle, where this happens, right, in the fish market. So, it is not using the entire information, it is just showing which could be anywhere, this famous market."
+    },
+    {
+      "index": 347,
+      "start": "01:05:48,720",
+      "end": "01:05:59,670",
+      "start_seconds": 3948.72,
+      "end_seconds": 3959.67,
+      "text": "Parijat Dube: So that is partially correct in its reasoning. And then the last one is Tuesday is her travel day, so she will likely not be traveling this weekend."
+    },
+    {
+      "index": 348,
+      "start": "01:06:00,340",
+      "end": "01:06:06,959",
+      "start_seconds": 3960.34,
+      "end_seconds": 3966.959,
+      "text": "Parijat Dube: Well, she could be in, in, in, in…"
+    },
+    {
+      "index": 349,
+      "start": "01:06:07,540",
+      "end": "01:06:24,840",
+      "start_seconds": 3967.54,
+      "end_seconds": 3984.84,
+      "text": "Parijat Dube: at the West Coast this weekend. Tuesday, she's traveling home, right? So, and she lives in the East Coast, so she can still be traveling on Tuesday. So, right? So, if you look at these color codes, the pink ones are logical or factual issues, like, these are logical or factual issues."
+    },
+    {
+      "index": 350,
+      "start": "01:06:25,040",
+      "end": "01:06:32,269",
+      "start_seconds": 3985.04,
+      "end_seconds": 3992.269,
+      "text": "Parijat Dube: Yellow one is partially correct, and the blue one is somewhat relevant, right? So this is, from here."
+    },
+    {
+      "index": 351,
+      "start": "01:06:32,920",
+      "end": "01:06:45,459",
+      "start_seconds": 3992.92,
+      "end_seconds": 4005.459,
+      "text": "Parijat Dube: till here is the model reasoning, and you can see that there can be different types of flaws that can happen in model reasoning, and so then they came up with the… so this all work is…"
+    },
+    {
+      "index": 352,
+      "start": "01:06:45,490",
+      "end": "01:06:57,429",
+      "start_seconds": 4005.49,
+      "end_seconds": 4017.429,
+      "text": "Parijat Dube: from this particular paper, which is called ROSCO. So, it came from Meta. Roscoe's suit of metrics for scoring step-by-Step Reasoning. So then they identified different types of errors."
+    },
+    {
+      "index": 353,
+      "start": "01:06:57,430",
+      "end": "01:07:07,380",
+      "start_seconds": 4017.43,
+      "end_seconds": 4027.38,
+      "text": "Parijat Dube: in model reasoning, and there is a… this is a list of errors. They can be related to the grammar, they can be factuality… factuality errors, hallucinations."
+    },
+    {
+      "index": 354,
+      "start": "01:07:10,700",
+      "end": "01:07:26,909",
+      "start_seconds": 4030.7,
+      "end_seconds": 4046.909,
+      "text": "Parijat Dube: redundancy in the reasoning, repetition, so you can look at the examples here. Then there are more missing steps. So these are error patterns in the reasoning, right? Coherency, common sense, arithmetic, and all these different types of errors. So now."
+    },
+    {
+      "index": 355,
+      "start": "01:07:27,650",
+      "end": "01:07:37,129",
+      "start_seconds": 4047.65,
+      "end_seconds": 4057.129,
+      "text": "Parijat Dube: The question is how to score the reasoning of a model. So they… that's why this work, which is called Reasoning Scorer, so they…"
+    },
+    {
+      "index": 356,
+      "start": "01:07:37,630",
+      "end": "01:07:49,370",
+      "start_seconds": 4057.63,
+      "end_seconds": 4069.37,
+      "text": "Parijat Dube: provide a suit of metrics for scoring step-by-step reasoning of the model. I will not go over all the… all the metrics in this suit, but I will go over some of them. So,"
+    },
+    {
+      "index": 357,
+      "start": "01:07:50,910",
+      "end": "01:07:57,699",
+      "start_seconds": 4070.91,
+      "end_seconds": 4077.699,
+      "text": "Parijat Dube: Let's look at what they mean by source context, hypothesis, and references, right?"
+    },
+    {
+      "index": 358,
+      "start": "01:07:57,700",
+      "end": "01:08:13,120",
+      "start_seconds": 4077.7,
+      "end_seconds": 4093.12,
+      "text": "Parijat Dube: So, source context is basically the problem statement which you provide as the source context to the model. So, it is a problem statement followed by a question, so that… and that basically prompts the model to generate, and a prompt"
+    },
+    {
+      "index": 359,
+      "start": "01:08:13,130",
+      "end": "01:08:16,010",
+      "start_seconds": 4093.13,
+      "end_seconds": 4096.01,
+      "text": "Parijat Dube: Up to the model to generate step-by-step reasoning."
+    },
+    {
+      "index": 360,
+      "start": "01:08:16,340",
+      "end": "01:08:30,679",
+      "start_seconds": 4096.34,
+      "end_seconds": 4110.679,
+      "text": "Parijat Dube: So, that is the source context. So, this source context, S, from 1 to capital T is basically the set of all the sentences in this… in the input context to the model. So, each one of them is one of the sentences, okay?"
+    },
+    {
+      "index": 361,
+      "start": "01:08:32,050",
+      "end": "01:08:35,290",
+      "start_seconds": 4112.05,
+      "end_seconds": 4115.29,
+      "text": "Parijat Dube: Then, there is, a hypothesis."
+    },
+    {
+      "index": 362,
+      "start": "01:08:36,800",
+      "end": "01:08:51,180",
+      "start_seconds": 4116.8,
+      "end_seconds": 4131.18,
+      "text": "Parijat Dube: If we say n steps, then there are basically… each step is a sentence, so there's a hypothesis of n steps, which is… in this case, it is this reasoning, that is, this is the hypothesis, okay?"
+    },
+    {
+      "index": 363,
+      "start": "01:08:51,460",
+      "end": "01:08:59,099",
+      "start_seconds": 4131.46,
+      "end_seconds": 4139.099,
+      "text": "Parijat Dube: So… hypothesis, and say there are end steps or n sentences in the reasoning."
+    },
+    {
+      "index": 364,
+      "start": "01:08:59,140",
+      "end": "01:09:13,699",
+      "start_seconds": 4139.14,
+      "end_seconds": 4153.699,
+      "text": "Parijat Dube: And the final answer is also included in the last step. So this is for the models in which they first provide the reasoning, and then they give the final answer at the last step, okay? So all that is in the hypothesis. This is also generated by the model."
+    },
+    {
+      "index": 365,
+      "start": "01:09:13,890",
+      "end": "01:09:27,439",
+      "start_seconds": 4153.89,
+      "end_seconds": 4167.439,
+      "text": "Parijat Dube: And then, there is a gold step-by-step reasoning of case steps, so which may be present or which may not be present, right? So, like, a human-provided reasoning, and let's call it reference reasoning."
+    },
+    {
+      "index": 366,
+      "start": "01:09:27,439",
+      "end": "01:09:44,459",
+      "start_seconds": 4167.439,
+      "end_seconds": 4184.459,
+      "text": "Parijat Dube: R, vector R, which is again, or R… well, a set R, which is again a collection of, K steps, so each of them is a natural language sentence, but it is forming the reasoning, gold reasoning, R1 to RK, okay?"
+    },
+    {
+      "index": 367,
+      "start": "01:09:44,740",
+      "end": "01:09:45,949",
+      "start_seconds": 4184.74,
+      "end_seconds": 4185.949,
+      "text": "Parijat Dube: So now."
+    },
+    {
+      "index": 368,
+      "start": "01:09:46,229",
+      "end": "01:09:58,849",
+      "start_seconds": 4186.229,
+      "end_seconds": 4198.849,
+      "text": "Parijat Dube: There are four types of categories of metrics. One is looking at the semantic alignment of the reasoning. One is looking at similar semantic similarity."
+    },
+    {
+      "index": 369,
+      "start": "01:09:58,850",
+      "end": "01:10:12,119",
+      "start_seconds": 4198.85,
+      "end_seconds": 4212.119,
+      "text": "Parijat Dube: Between the different sentences in the reasoning, then, and also similarity between the sentences in the reasoning, and also in the provided context."
+    },
+    {
+      "index": 370,
+      "start": "01:10:12,320",
+      "end": "01:10:27,870",
+      "start_seconds": 4212.32,
+      "end_seconds": 4227.87,
+      "text": "Parijat Dube: Then there are local inference metrics and language coherence metrics. So, let's look at a couple of them. So, firstly, they define something called a reasoning alignment vector. So what is a reasoning alignment vector?"
+    },
+    {
+      "index": 371,
+      "start": "01:10:27,870",
+      "end": "01:10:43,479",
+      "start_seconds": 4227.87,
+      "end_seconds": 4243.479,
+      "text": "Parijat Dube: So, if you are defining a reasoning alignment vector from a n-step hypothesis set to the source, which has T… which has, it is aligned T."
+    },
+    {
+      "index": 372,
+      "start": "01:10:43,580",
+      "end": "01:10:56,040",
+      "start_seconds": 4243.58,
+      "end_seconds": 4256.04,
+      "text": "Parijat Dube: then how do we calculate? Basically, we will take each of the sentence in the hypothesis, right, and we will calculate its alignment with"
+    },
+    {
+      "index": 373,
+      "start": "01:10:56,460",
+      "end": "01:10:57,470",
+      "start_seconds": 4256.46,
+      "end_seconds": 4257.47,
+      "text": "Parijat Dube: Duh."
+    },
+    {
+      "index": 374,
+      "start": "01:10:58,350",
+      "end": "01:11:10,370",
+      "start_seconds": 4258.35,
+      "end_seconds": 4270.37,
+      "text": "Parijat Dube: With the source, right? So, what is… how we calculate the alignment with the source? So, let's… let me tell you an example. Let's say we pick H1 here. So, you pick H1, and then…"
+    },
+    {
+      "index": 375,
+      "start": "01:11:10,370",
+      "end": "01:11:27,179",
+      "start_seconds": 4270.37,
+      "end_seconds": 4287.179,
+      "text": "Parijat Dube: this is a source, and then you take some type of similarity measure, let's say the cosine similarity in the embedding space. So you embed H1 and S1 both into… using an embedding model, you get the embedding, and then you look at the cosine similarity between H1 and S1."
+    },
+    {
+      "index": 376,
+      "start": "01:11:27,180",
+      "end": "01:11:30,559",
+      "start_seconds": 4287.18,
+      "end_seconds": 4290.559,
+      "text": "Parijat Dube: Then you look at cosine similarity between H1 and S2."
+    },
+    {
+      "index": 377,
+      "start": "01:11:30,610",
+      "end": "01:11:38,049",
+      "start_seconds": 4290.61,
+      "end_seconds": 4298.049,
+      "text": "Parijat Dube: H1 and S3 up to H1 and ST, right? And then you find that sentence for which"
+    },
+    {
+      "index": 378,
+      "start": "01:11:38,120",
+      "end": "01:11:45,789",
+      "start_seconds": 4298.12,
+      "end_seconds": 4305.789,
+      "text": "Parijat Dube: it has the highest alignment, or highest cosine similarity. So this means that will be, basically."
+    },
+    {
+      "index": 379,
+      "start": "01:11:47,350",
+      "end": "01:11:57,350",
+      "start_seconds": 4307.35,
+      "end_seconds": 4317.35,
+      "text": "Parijat Dube: the alpha i. So alpha i is basically finding the reasoning alignment between HI, which is the ith"
+    },
+    {
+      "index": 380,
+      "start": "01:11:57,350",
+      "end": "01:12:12,919",
+      "start_seconds": 4317.35,
+      "end_seconds": 4332.919,
+      "text": "Parijat Dube: sentence in the hypothesis with the set S. So, it is defined as 1 plus… so you take the max of the cosine similarity between HI and SJ over all the Js, so this J is over all the sentences in the source."
+    },
+    {
+      "index": 381,
+      "start": "01:12:13,050",
+      "end": "01:12:32,129",
+      "start_seconds": 4333.05,
+      "end_seconds": 4352.129,
+      "text": "Parijat Dube: And then you are dividing this by 2, right? So the maximum value of this will be… this thing, the max value, it's a cosine similarity, it's 1, so this value will be 2, and divided by 2, so it will be 1. So, the alignment R align, or alpha, will be 1, and if this is…"
+    },
+    {
+      "index": 382,
+      "start": "01:12:32,150",
+      "end": "01:12:36,550",
+      "start_seconds": 4352.15,
+      "end_seconds": 4356.55,
+      "text": "Parijat Dube: Value is minus 1, which is the, let's say."
+    },
+    {
+      "index": 383,
+      "start": "01:12:36,710",
+      "end": "01:12:55,889",
+      "start_seconds": 4356.71,
+      "end_seconds": 4375.889,
+      "text": "Parijat Dube: HI is completely unaligned with the source hypothesis, so the max is minus 1, this value is 0, right? So it is a normalized cosine similarity between a hypothesis step and the most similar sentence in the context, right? So we calculate this for all the"
+    },
+    {
+      "index": 384,
+      "start": "01:12:57,530",
+      "end": "01:13:15,680",
+      "start_seconds": 4377.53,
+      "end_seconds": 4395.68,
+      "text": "Parijat Dube: all the sentences in the hypothesis, that's why you have this alpha 1 for the first sentence, alpha 2 and alpha N. So R aligned from H to S is basically a vector of size capital N, where capital N is the size of the hypothesis set. Make sense? In terms… right?"
+    },
+    {
+      "index": 385,
+      "start": "01:13:17,170",
+      "end": "01:13:27,519",
+      "start_seconds": 4397.17,
+      "end_seconds": 4407.519,
+      "text": "Parijat Dube: So what is our reasoning alignment factor is doing is basically measuring the grounding of this reasoning with respect to the source context. Like, if the…"
+    },
+    {
+      "index": 386,
+      "start": "01:13:27,670",
+      "end": "01:13:46,760",
+      "start_seconds": 4407.67,
+      "end_seconds": 4426.76,
+      "text": "Parijat Dube: if the reasoning is grounded in the context or not. If it is grounded, then it will have… if that particular reasoning step is grounded, then it will have a high score of R align. And if… and the entire reasoning is grounded, then all of these alpha i's will be close to 1, okay?"
+    },
+    {
+      "index": 387,
+      "start": "01:13:56,030",
+      "end": "01:14:13,110",
+      "start_seconds": 4436.03,
+      "end_seconds": 4453.11,
+      "text": "Parijat Dube: Okay, so now, once you have the reasoning alignment vector, then you can calculate different alignment metrics using that vector. So, one is called the faithfulness step, so this score is called Faithfulness steps."
+    },
+    {
+      "index": 388,
+      "start": "01:14:13,200",
+      "end": "01:14:28,989",
+      "start_seconds": 4453.2,
+      "end_seconds": 4468.989,
+      "text": "Parijat Dube: And the faithfulness step, so these are the different symmetric alignment metrics, then there is an informativeness step, hallucination, redundancy, and these are all defined using this R-aligned, basically."
+    },
+    {
+      "index": 389,
+      "start": "01:14:29,850",
+      "end": "01:14:41,580",
+      "start_seconds": 4469.85,
+      "end_seconds": 4481.58,
+      "text": "Parijat Dube: this R-aligned vector, right? So… so how it is calculated, so if you look at the faithfulness step, then it is defined like this. So, it is… you calculate the R-aligned"
+    },
+    {
+      "index": 390,
+      "start": "01:14:41,770",
+      "end": "01:14:49,930",
+      "start_seconds": 4481.77,
+      "end_seconds": 4489.93,
+      "text": "Parijat Dube: for HI… between HIE and S, and you basically take the average of the R line over all the"
+    },
+    {
+      "index": 391,
+      "start": "01:14:50,410",
+      "end": "01:14:57,399",
+      "start_seconds": 4490.41,
+      "end_seconds": 4497.399,
+      "text": "Parijat Dube: hypothesis sentences, right? So it is average from i is equal to 1 to N, 1 over n. So…"
+    },
+    {
+      "index": 392,
+      "start": "01:14:57,450",
+      "end": "01:15:07,279",
+      "start_seconds": 4497.45,
+      "end_seconds": 4507.279,
+      "text": "Parijat Dube: So, it is based on the alignment between the hypothesis steps to the source sentence, and it's basically a mean reasoning alignment score, right?"
+    },
+    {
+      "index": 393,
+      "start": "01:15:07,280",
+      "end": "01:15:23,740",
+      "start_seconds": 4507.28,
+      "end_seconds": 4523.74,
+      "text": "Parijat Dube: So, if the mean is high, then this means the entire… or most of the reasoning steps are grounded in the source context. And this is good, right? Your reasoning should be grounded in the information that is provided to you, right? To you means the model."
+    },
+    {
+      "index": 394,
+      "start": "01:15:23,810",
+      "end": "01:15:31,199",
+      "start_seconds": 4523.81,
+      "end_seconds": 4531.199,
+      "text": "Parijat Dube: So… so it measures if the model misinterpreted the problem statement. If it's misinterpreted, this will have a low value."
+    },
+    {
+      "index": 395,
+      "start": "01:15:31,230",
+      "end": "01:15:37,479",
+      "start_seconds": 4531.23,
+      "end_seconds": 4537.479,
+      "text": "Parijat Dube: Or the reasoning chain is vague, then it also, it will have a low value, and so on, okay?"
+    },
+    {
+      "index": 396,
+      "start": "01:15:37,510",
+      "end": "01:15:55,989",
+      "start_seconds": 4537.51,
+      "end_seconds": 4555.989,
+      "text": "Parijat Dube: So, then the other one is the informativeness step. So, if you look at the informativeness steps, it is measuring the… how well the information that is present in the source is used in the reasoning step. So, for this, we will calculate"
+    },
+    {
+      "index": 397,
+      "start": "01:15:57,610",
+      "end": "01:16:01,879",
+      "start_seconds": 4557.61,
+      "end_seconds": 4561.879,
+      "text": "Parijat Dube: both directions of alignment, so we will calculate our align between"
+    },
+    {
+      "index": 398,
+      "start": "01:16:02,710",
+      "end": "01:16:05,120",
+      "start_seconds": 4562.71,
+      "end_seconds": 4565.12,
+      "text": "Parijat Dube: For each of the source sentences."
+    },
+    {
+      "index": 399,
+      "start": "01:16:05,270",
+      "end": "01:16:08,989",
+      "start_seconds": 4565.27,
+      "end_seconds": 4568.989,
+      "text": "Parijat Dube: And the hypothesis set, so you can see here that this…"
+    },
+    {
+      "index": 400,
+      "start": "01:16:09,100",
+      "end": "01:16:18,639",
+      "start_seconds": 4569.1,
+      "end_seconds": 4578.639,
+      "text": "Parijat Dube: This here, it is from HI to S, whereas here it is from ST, which is one of the sentences in the source context to H."
+    },
+    {
+      "index": 401,
+      "start": "01:16:18,890",
+      "end": "01:16:23,649",
+      "start_seconds": 4578.89,
+      "end_seconds": 4583.649,
+      "text": "Parijat Dube: And this is basically… you will divide it by capital T, because…"
+    },
+    {
+      "index": 402,
+      "start": "01:16:23,850",
+      "end": "01:16:33,459",
+      "start_seconds": 4583.85,
+      "end_seconds": 4593.459,
+      "text": "Parijat Dube: there are capital T sentences in the source, and then the second term is same as here, which is basically this average, right? So you are taking"
+    },
+    {
+      "index": 403,
+      "start": "01:16:33,930",
+      "end": "01:16:48,310",
+      "start_seconds": 4593.93,
+      "end_seconds": 4608.31,
+      "text": "Parijat Dube: both the average, so you are adding these two terms and taking the average of them. So… so it… it will give you a higher step, or higher score when the reasoning steps are well-grounded with respect to the source, right?"
+    },
+    {
+      "index": 404,
+      "start": "01:16:50,760",
+      "end": "01:16:57,840",
+      "start_seconds": 4610.76,
+      "end_seconds": 4617.84,
+      "text": "Parijat Dube: Right, so this is informativeness step, then there is also an hallucination step, you can read about this."
+    },
+    {
+      "index": 405,
+      "start": "01:16:57,940",
+      "end": "01:17:11,669",
+      "start_seconds": 4617.94,
+      "end_seconds": 4631.669,
+      "text": "Parijat Dube: and redundancy types. I will not go into them, but I'm just telling you that after defining this particular vector, the alignment vector, you can use it to define different metrics, okay? Metrics."
+    },
+    {
+      "index": 406,
+      "start": "01:17:12,150",
+      "end": "01:17:22,570",
+      "start_seconds": 4632.15,
+      "end_seconds": 4642.57,
+      "text": "Parijat Dube: Then… so this is for the semantic alignment between the… so… between the hypothesis and the source, and then here it is hallucination."
+    },
+    {
+      "index": 407,
+      "start": "01:17:22,950",
+      "end": "01:17:35,699",
+      "start_seconds": 4642.95,
+      "end_seconds": 4655.699,
+      "text": "Parijat Dube: for hallucination, you need to know the ground truth reasoning, so that's why the ground truth reasoning also comes. So here it is measuring the, alignment between both, the…"
+    },
+    {
+      "index": 408,
+      "start": "01:17:35,800",
+      "end": "01:17:45,949",
+      "start_seconds": 4655.8,
+      "end_seconds": 4665.949,
+      "text": "Parijat Dube: of the hypothesis with the source, and also hypothesis with the reasoning. If both are high, then the high hallucination will be low, right?"
+    },
+    {
+      "index": 409,
+      "start": "01:17:46,520",
+      "end": "01:17:51,389",
+      "start_seconds": 4666.52,
+      "end_seconds": 4671.389,
+      "text": "Parijat Dube: Then… so that's why it takes 1 minus that, and 1 minus that, okay?"
+    },
+    {
+      "index": 410,
+      "start": "01:17:51,810",
+      "end": "01:17:55,519",
+      "start_seconds": 4671.81,
+      "end_seconds": 4675.519,
+      "text": "Parijat Dube: So then, then there is redundancy also."
+    },
+    {
+      "index": 411,
+      "start": "01:17:56,550",
+      "end": "01:18:02,180",
+      "start_seconds": 4676.55,
+      "end_seconds": 4682.18,
+      "text": "Parijat Dube: Now, if you look at the semantic similarity metrics, basically, it is…"
+    },
+    {
+      "index": 412,
+      "start": "01:18:03,050",
+      "end": "01:18:13,879",
+      "start_seconds": 4683.05,
+      "end_seconds": 4693.879,
+      "text": "Parijat Dube: looking at semantically equivalence between pieces of text. Here, we were looking at alignment, so we were looking at individual… at sentences level, right? But here, it is looking at"
+    },
+    {
+      "index": 413,
+      "start": "01:18:14,090",
+      "end": "01:18:21,659",
+      "start_seconds": 4694.09,
+      "end_seconds": 4701.659,
+      "text": "Parijat Dube: entire reasoning trace the… not just us at sentence level, but the entire, entire reasoning. So…"
+    },
+    {
+      "index": 414,
+      "start": "01:18:22,270",
+      "end": "01:18:35,719",
+      "start_seconds": 4702.27,
+      "end_seconds": 4715.719,
+      "text": "Parijat Dube: It is considering text as a whole, and not that relying on different textual units, like here, sentences for comparison. So there is, again, informativeness, semantic coverage, but here you are looking at"
+    },
+    {
+      "index": 415,
+      "start": "01:18:35,990",
+      "end": "01:18:38,500",
+      "start_seconds": 4715.99,
+      "end_seconds": 4718.5,
+      "text": "Parijat Dube: For example, if you look at semantic coverage."
+    },
+    {
+      "index": 416,
+      "start": "01:18:38,790",
+      "end": "01:18:46,809",
+      "start_seconds": 4718.79,
+      "end_seconds": 4726.809,
+      "text": "Parijat Dube: It is looking at the overall similarity, not at a sentence level, but overall similarity between the reference and the hypothesis."
+    },
+    {
+      "index": 417,
+      "start": "01:18:47,710",
+      "end": "01:18:54,820",
+      "start_seconds": 4727.71,
+      "end_seconds": 4734.82,
+      "text": "Parijat Dube: Right? So what you do is that you calculate this cosine between… now this R and H"
+    },
+    {
+      "index": 418,
+      "start": "01:18:55,040",
+      "end": "01:19:02,969",
+      "start_seconds": 4735.04,
+      "end_seconds": 4742.969,
+      "text": "Parijat Dube: are not individual sentences, right? They are the entire, ground truth reasoning and the entire hypothesis."
+    },
+    {
+      "index": 419,
+      "start": "01:19:03,060",
+      "end": "01:19:21,450",
+      "start_seconds": 4743.06,
+      "end_seconds": 4761.45,
+      "text": "Parijat Dube: So, you are… now you have multiple sentences, so you first take those paragraph or multiple sentences, generate an embedding for them at the paragraph level, and paragraph for embedding for both R and H, and then you take the cosine similarity, right? So, it is looking at a macro level, okay?"
+    },
+    {
+      "index": 420,
+      "start": "01:19:22,020",
+      "end": "01:19:24,910",
+      "start_seconds": 4762.02,
+      "end_seconds": 4764.91,
+      "text": "Parijat Dube: And similarly, other metrics you can define, okay."
+    },
+    {
+      "index": 421,
+      "start": "01:19:31,630",
+      "end": "01:19:37,769",
+      "start_seconds": 4771.63,
+      "end_seconds": 4777.769,
+      "text": "Parijat Dube: We're gonna also look at logical inference metrics. I will skip this one now, you can read it."
+    },
+    {
+      "index": 422,
+      "start": "01:19:38,070",
+      "end": "01:19:44,980",
+      "start_seconds": 4778.07,
+      "end_seconds": 4784.98,
+      "text": "Parijat Dube: And the coherence matrix, okay? So this is basically, all about…"
+    },
+    {
+      "index": 423,
+      "start": "01:19:45,300",
+      "end": "01:19:56,140",
+      "start_seconds": 4785.3,
+      "end_seconds": 4796.14,
+      "text": "Parijat Dube: coming up with objective measure for the reasoning capabilities of the large language models. Okay. Now, let's look at another benchmark."
+    },
+    {
+      "index": 424,
+      "start": "01:19:56,300",
+      "end": "01:20:11,989",
+      "start_seconds": 4796.3,
+      "end_seconds": 4811.989,
+      "text": "Parijat Dube: Which is measuring the, planning capabilities of large language models, right? So now, and with Agentic AI, the models also need to plan, right? Because they are, like, they are doing, travel planning for you, or…"
+    },
+    {
+      "index": 425,
+      "start": "01:20:11,990",
+      "end": "01:20:29,130",
+      "start_seconds": 4811.99,
+      "end_seconds": 4829.13,
+      "text": "Parijat Dube: they are doing some type of event planning for you. So, how good is the… are the planning capabilities of models? Can they do complex planning in realistic settings? So, that is a travel planner benchmark. So, it is… has about 1,000"
+    },
+    {
+      "index": 426,
+      "start": "01:20:29,250",
+      "end": "01:20:30,330",
+      "start_seconds": 4829.25,
+      "end_seconds": 4830.33,
+      "text": "Parijat Dube: Mmm…"
+    },
+    {
+      "index": 427,
+      "start": "01:20:30,530",
+      "end": "01:20:46,070",
+      "start_seconds": 4830.53,
+      "end_seconds": 4846.07,
+      "text": "Parijat Dube: 225 user queries, use… so each query will result in a plan, and, along with the reference plans, right? So that is Travel Planner. So, what this work… so this work is referenced here."
+    },
+    {
+      "index": 428,
+      "start": "01:20:46,100",
+      "end": "01:20:58,400",
+      "start_seconds": 4846.1,
+      "end_seconds": 4858.4,
+      "text": "Parijat Dube: And you can look at the paper, what they found is that… so, this is a slightly old paper, but it's still at that time when they found that state-of-the-art LLMs, including GPT-4,"
+    },
+    {
+      "index": 429,
+      "start": "01:20:58,520",
+      "end": "01:21:10,060",
+      "start_seconds": 4858.52,
+      "end_seconds": 4870.06,
+      "text": "Parijat Dube: are… they cannot handle complex planning tasks still, right? So, they found that GPT-4 was able to produce a plan"
+    },
+    {
+      "index": 430,
+      "start": "01:21:10,370",
+      "end": "01:21:25,179",
+      "start_seconds": 4870.37,
+      "end_seconds": 4885.179,
+      "text": "Parijat Dube: And these… their plants are complex plants. They have multiple, hard constraints and soft constraints, so GPT-4 was able to produce a plan that meets all the constraints for only 0.6% of the"
+    },
+    {
+      "index": 431,
+      "start": "01:21:25,360",
+      "end": "01:21:30,220",
+      "start_seconds": 4885.36,
+      "end_seconds": 4890.22,
+      "text": "Parijat Dube: Total 12 of the… of the… all the tasks, like, of the… all these 1200 tags."
+    },
+    {
+      "index": 432,
+      "start": "01:21:30,640",
+      "end": "01:21:40,709",
+      "start_seconds": 4890.64,
+      "end_seconds": 4900.709,
+      "text": "Parijat Dube: So… And even these strategies like React or Reflection are insufficient for multi-constraint tasks."
+    },
+    {
+      "index": 433,
+      "start": "01:21:40,820",
+      "end": "01:21:49,880",
+      "start_seconds": 4900.82,
+      "end_seconds": 4909.88,
+      "text": "Parijat Dube: And, the common failure patterns, are, are, including…"
+    },
+    {
+      "index": 434,
+      "start": "01:21:50,230",
+      "end": "01:22:07,690",
+      "start_seconds": 4910.23,
+      "end_seconds": 4927.69,
+      "text": "Parijat Dube: So these models are… they have the capability to do tool calling also, like, because when they do planning, they need to call different types of tools, so there can be errors in the argument errors in calling the tool, or using the tool. If you call the tool with the"
+    },
+    {
+      "index": 435,
+      "start": "01:22:07,690",
+      "end": "01:22:12,559",
+      "start_seconds": 4927.69,
+      "end_seconds": 4932.559,
+      "text": "Parijat Dube: Wrong dates for, for planning, for booking a hotel."
+    },
+    {
+      "index": 436,
+      "start": "01:22:12,560",
+      "end": "01:22:22,240",
+      "start_seconds": 4932.56,
+      "end_seconds": 4942.24,
+      "text": "Parijat Dube: you will book a… you will make a mistake, right? So, those types of… are the argument errors. If you provide a wrong,"
+    },
+    {
+      "index": 437,
+      "start": "01:22:22,270",
+      "end": "01:22:31,420",
+      "start_seconds": 4942.27,
+      "end_seconds": 4951.42,
+      "text": "Parijat Dube: If you use a wrong unit for the, say, the currency, that will also be, argument error, right?"
+    },
+    {
+      "index": 438,
+      "start": "01:22:31,460",
+      "end": "01:22:48,590",
+      "start_seconds": 4951.46,
+      "end_seconds": 4968.59,
+      "text": "Parijat Dube: Or the model can be trapped in dead loops, right? Basically, it doesn't make progress, and say it is calling a tool, it keeps on calling a tool, and say that it's because of some runtime or error, the tool is not responding, right? So model is trapped in dead loops."
+    },
+    {
+      "index": 439,
+      "start": "01:22:48,640",
+      "end": "01:22:57,020",
+      "start_seconds": 4968.64,
+      "end_seconds": 4977.02,
+      "text": "Parijat Dube: And also, the model hallucination is also a big problem in these multi-constraint planning tasks. So, let's see…"
+    },
+    {
+      "index": 440,
+      "start": "01:22:58,300",
+      "end": "01:23:02,569",
+      "start_seconds": 4978.3,
+      "end_seconds": 4982.569,
+      "text": "Parijat Dube: Let's look at an overview of Travel Planner."
+    },
+    {
+      "index": 441,
+      "start": "01:23:02,570",
+      "end": "01:23:03,220",
+      "start_seconds": 4982.57,
+      "end_seconds": 4983.22,
+      "text": "Alfredo Frontera: and…"
+    },
+    {
+      "index": 442,
+      "start": "01:23:03,570",
+      "end": "01:23:04,290",
+      "start_seconds": 4983.57,
+      "end_seconds": 4984.29,
+      "text": "Parijat Dube: Yes?"
+    },
+    {
+      "index": 443,
+      "start": "01:23:05,100",
+      "end": "01:23:09,960",
+      "start_seconds": 4985.1,
+      "end_seconds": 4989.96,
+      "text": "Alfredo Frontera: So, in the context of the Travel Planner Benchmark."
+    },
+    {
+      "index": 444,
+      "start": "01:23:10,240",
+      "end": "01:23:16,560",
+      "start_seconds": 4990.24,
+      "end_seconds": 4996.56,
+      "text": "Alfredo Frontera: Have there been any tests on trying to have, like, smaller models solve this problem?"
+    },
+    {
+      "index": 445,
+      "start": "01:23:16,980",
+      "end": "01:23:19,440",
+      "start_seconds": 4996.98,
+      "end_seconds": 4999.44,
+      "text": "Alfredo Frontera: Or is this, like, already challenging for big ones?"
+    },
+    {
+      "index": 446,
+      "start": "01:23:20,630",
+      "end": "01:23:27,100",
+      "start_seconds": 5000.63,
+      "end_seconds": 5007.1,
+      "text": "Parijat Dube: So, you are saying that smaller models may be able to solve the problems which the bigger models may not be able to solve?"
+    },
+    {
+      "index": 447,
+      "start": "01:23:27,600",
+      "end": "01:23:34,269",
+      "start_seconds": 5007.6,
+      "end_seconds": 5014.269,
+      "text": "Alfredo Frontera: Or more like wanting to know if it would be possible for smaller models to solve this type of problem."
+    },
+    {
+      "index": 448,
+      "start": "01:23:35,040",
+      "end": "01:23:44,390",
+      "start_seconds": 5015.04,
+      "end_seconds": 5024.39,
+      "text": "Parijat Dube: Yeah, so, actually, that's a good question. So, I am not… I don't remember exactly what all models they did try, but,"
+    },
+    {
+      "index": 449,
+      "start": "01:23:45,910",
+      "end": "01:23:52,510",
+      "start_seconds": 5025.91,
+      "end_seconds": 5032.51,
+      "text": "Parijat Dube: So, let's see, so… Why we think that a smaller model"
+    },
+    {
+      "index": 450,
+      "start": "01:23:52,740",
+      "end": "01:23:59,120",
+      "start_seconds": 5032.74,
+      "end_seconds": 5039.12,
+      "text": "Parijat Dube: can be better at, planning compared to a bigger model. Do you have any…"
+    },
+    {
+      "index": 451,
+      "start": "01:23:59,750",
+      "end": "01:24:04,239",
+      "start_seconds": 5039.75,
+      "end_seconds": 5044.239,
+      "text": "Parijat Dube: Like, why you are reasoning that, I'm trying to understand."
+    },
+    {
+      "index": 452,
+      "start": "01:24:04,540",
+      "end": "01:24:08,760",
+      "start_seconds": 5044.54,
+      "end_seconds": 5048.76,
+      "text": "Alfredo Frontera: I guess I'm more curious because I'm trying to solve, like, a lot of tasks."
+    },
+    {
+      "index": 453,
+      "start": "01:24:09,120",
+      "end": "01:24:14,349",
+      "start_seconds": 5049.12,
+      "end_seconds": 5054.349,
+      "text": "Alfredo Frontera: Or… not trying to, like, produce the same level of output with smaller models."
+    },
+    {
+      "index": 454,
+      "start": "01:24:14,780",
+      "end": "01:24:16,370",
+      "start_seconds": 5054.78,
+      "end_seconds": 5056.37,
+      "text": "Alfredo Frontera: To see if they may have."
+    },
+    {
+      "index": 455,
+      "start": "01:24:16,370",
+      "end": "01:24:35,599",
+      "start_seconds": 5056.37,
+      "end_seconds": 5075.599,
+      "text": "Parijat Dube: Okay, so I think… well, so as they said, that you have to come up with the right prompting, also, that they found that react and reflection are insufficient, and they, in the paper, they said that you need to develop new prompting strategies, for travel… for planning tasks."
+    },
+    {
+      "index": 456,
+      "start": "01:24:35,660",
+      "end": "01:24:43,949",
+      "start_seconds": 5075.66,
+      "end_seconds": 5083.949,
+      "text": "Parijat Dube: So, if you have the right harness for the models, right, you have the right reasoning, and you have the right tools."
+    },
+    {
+      "index": 457,
+      "start": "01:24:44,260",
+      "end": "01:25:03,910",
+      "start_seconds": 5084.26,
+      "end_seconds": 5103.91,
+      "text": "Parijat Dube: And also, if you make sure… so they may not have done any optimization or tuning, or they may not have any guardrails here to make sure that the model is calling the tools with the right arguments, if you can do those types of checks and all that things."
+    },
+    {
+      "index": 458,
+      "start": "01:25:03,910",
+      "end": "01:25:20,300",
+      "start_seconds": 5103.91,
+      "end_seconds": 5120.3,
+      "text": "Parijat Dube: then maybe it is not just the problem because of that the model is not large enough to solve this problem. It is… maybe it is problem associated with other things which can be improved by…"
+    },
+    {
+      "index": 459,
+      "start": "01:25:20,610",
+      "end": "01:25:31,700",
+      "start_seconds": 5120.61,
+      "end_seconds": 5131.7,
+      "text": "Parijat Dube: Doing by providing, sufficient checks, or making… or by providing the right prompting strategies, or right harness for the"
+    },
+    {
+      "index": 460,
+      "start": "01:25:31,950",
+      "end": "01:25:33,280",
+      "start_seconds": 5131.95,
+      "end_seconds": 5133.28,
+      "text": "Parijat Dube: models, right?"
+    },
+    {
+      "index": 461,
+      "start": "01:25:33,900",
+      "end": "01:25:40,170",
+      "start_seconds": 5133.9,
+      "end_seconds": 5140.17,
+      "text": "Alfredo Frontera: Do you think that if… if, bigger model…"
+    },
+    {
+      "index": 462,
+      "start": "01:25:40,170",
+      "end": "01:25:40,870",
+      "start_seconds": 5140.17,
+      "end_seconds": 5140.87,
+      "text": "Parijat Dube: Right."
+    },
+    {
+      "index": 463,
+      "start": "01:25:41,550",
+      "end": "01:25:52,729",
+      "start_seconds": 5141.55,
+      "end_seconds": 5152.729,
+      "text": "Parijat Dube: No, I would say, if you want to work on this, then first do, just out of the box, take a smaller model, run Travel Planner, and see how it performs."
+    },
+    {
+      "index": 464,
+      "start": "01:25:52,840",
+      "end": "01:25:53,370",
+      "start_seconds": 5152.84,
+      "end_seconds": 5153.37,
+      "text": "Parijat Dube: Right?"
+    },
+    {
+      "index": 465,
+      "start": "01:25:53,370",
+      "end": "01:25:53,840",
+      "start_seconds": 5153.37,
+      "end_seconds": 5153.84,
+      "text": "Alfredo Frontera: Yeah."
+    },
+    {
+      "index": 466,
+      "start": "01:25:53,840",
+      "end": "01:25:56,460",
+      "start_seconds": 5153.84,
+      "end_seconds": 5156.46,
+      "text": "Parijat Dube: And also compare it with a bigger model."
+    },
+    {
+      "index": 467,
+      "start": "01:25:56,470",
+      "end": "01:26:14,800",
+      "start_seconds": 5156.47,
+      "end_seconds": 5174.8,
+      "text": "Parijat Dube: And see how it performs, right? If their performance is similar, then this means it is not the size of the model that matters, it is what are the tooling capabilities, and how you're calling them, and all the other bells and whistles around the model, which you can improve for a smaller model also, right?"
+    },
+    {
+      "index": 468,
+      "start": "01:26:15,750",
+      "end": "01:26:17,459",
+      "start_seconds": 5175.75,
+      "end_seconds": 5177.459,
+      "text": "Alfredo Frontera: Yeah, and I'm curious…"
+    },
+    {
+      "index": 469,
+      "start": "01:26:17,460",
+      "end": "01:26:18,050",
+      "start_seconds": 5177.46,
+      "end_seconds": 5178.05,
+      "text": "Parijat Dube: Yes."
+    },
+    {
+      "index": 470,
+      "start": "01:26:18,270",
+      "end": "01:26:36,690",
+      "start_seconds": 5178.27,
+      "end_seconds": 5196.69,
+      "text": "Alfredo Frontera: Makes sense. I'm curious if you can take maybe, like, bigger models looking at this task, like you're calling upon a bigger model, and then have the bigger model give an explanation to the smaller model, and then the smaller model always, like, uses that explanation as some sort of skill to solve these type of problems."
+    },
+    {
+      "index": 471,
+      "start": "01:26:37,580",
+      "end": "01:26:47,990",
+      "start_seconds": 5197.58,
+      "end_seconds": 5207.99,
+      "text": "Parijat Dube: So, but, but, you can al- you can only encode it as a skill, if you are, making sure… firstly, you have to,"
+    },
+    {
+      "index": 472,
+      "start": "01:26:48,470",
+      "end": "01:26:53,120",
+      "start_seconds": 5208.47,
+      "end_seconds": 5213.12,
+      "text": "Parijat Dube: Make sure that the bigger model is providing the right plan."
+    },
+    {
+      "index": 473,
+      "start": "01:26:53,240",
+      "end": "01:26:55,309",
+      "start_seconds": 5213.24,
+      "end_seconds": 5215.309,
+      "text": "Parijat Dube: Or Bright Reasoning, right?"
+    },
+    {
+      "index": 474,
+      "start": "01:26:55,600",
+      "end": "01:26:56,530",
+      "start_seconds": 5215.6,
+      "end_seconds": 5216.53,
+      "text": "Alfredo Frontera: Yeah."
+    },
+    {
+      "index": 475,
+      "start": "01:26:56,530",
+      "end": "01:27:01,979",
+      "start_seconds": 5216.53,
+      "end_seconds": 5221.979,
+      "text": "Parijat Dube: Right? So yeah, so you're using a bigger model as a teacher for the smaller model, right?"
+    },
+    {
+      "index": 476,
+      "start": "01:27:02,170",
+      "end": "01:27:11,579",
+      "start_seconds": 5222.17,
+      "end_seconds": 5231.579,
+      "text": "Parijat Dube: Yes. Is that… yeah. And then you can encode it as a skill, like a codec scale or something, which you can invoke for these different planning tasks, right?"
+    },
+    {
+      "index": 477,
+      "start": "01:27:12,270",
+      "end": "01:27:13,770",
+      "start_seconds": 5232.27,
+      "end_seconds": 5233.77,
+      "text": "Alfredo Frontera: Yes, yes, yeah."
+    },
+    {
+      "index": 478,
+      "start": "01:27:13,770",
+      "end": "01:27:21,110",
+      "start_seconds": 5233.77,
+      "end_seconds": 5241.11,
+      "text": "Parijat Dube: I think that is a… that's a good idea. At this time, when this paper came out, I don't think Codex was there, or they don't talk about"
+    },
+    {
+      "index": 479,
+      "start": "01:27:21,230",
+      "end": "01:27:23,970",
+      "start_seconds": 5241.23,
+      "end_seconds": 5243.97,
+      "text": "Parijat Dube: And plugins and all those things, okay?"
+    },
+    {
+      "index": 480,
+      "start": "01:27:25,340",
+      "end": "01:27:26,170",
+      "start_seconds": 5245.34,
+      "end_seconds": 5246.17,
+      "text": "Alfredo Frontera: Thank you."
+    },
+    {
+      "index": 481,
+      "start": "01:27:27,140",
+      "end": "01:27:28,809",
+      "start_seconds": 5247.14,
+      "end_seconds": 5248.809,
+      "text": "Parijat Dube: Yeah, sure, you're welcome."
+    },
+    {
+      "index": 482,
+      "start": "01:27:32,090",
+      "end": "01:27:35,740",
+      "start_seconds": 5252.09,
+      "end_seconds": 5255.74,
+      "text": "Parijat Dube: Okay, so let's look at a travel planner."
+    },
+    {
+      "index": 483,
+      "start": "01:27:36,230",
+      "end": "01:27:41,980",
+      "start_seconds": 5256.23,
+      "end_seconds": 5261.98,
+      "text": "Parijat Dube: tags here. So here, this user is… is… this is his query."
+    },
+    {
+      "index": 484,
+      "start": "01:27:42,630",
+      "end": "01:27:57,790",
+      "start_seconds": 5262.63,
+      "end_seconds": 5277.79,
+      "text": "Parijat Dube: And then, the model, basically, these are the different tools that are available to the model. So, it has a tool for searching over the cities, it is a tool for searching over the attractions, and so on."
+    },
+    {
+      "index": 485,
+      "start": "01:27:57,880",
+      "end": "01:28:13,909",
+      "start_seconds": 5277.88,
+      "end_seconds": 5293.909,
+      "text": "Parijat Dube: And then it has, it has a planning capability, so there are certain constraints, so those constraints… the model needs to infer the constraints from the user query. So, for example, it says that it is…"
+    },
+    {
+      "index": 486,
+      "start": "01:28:13,910",
+      "end": "01:28:18,669",
+      "start_seconds": 5293.91,
+      "end_seconds": 5298.669,
+      "text": "Parijat Dube: It needs a budget of… it has a budget of $6,000."
+    },
+    {
+      "index": 487,
+      "start": "01:28:18,690",
+      "end": "01:28:35,630",
+      "start_seconds": 5298.69,
+      "end_seconds": 5315.63,
+      "text": "Parijat Dube: And it needs pet-friendly accommodations. So, it identifies the constraints, like budget, room type, it wants an entire room, because it prefers an entire room. So, that type of extraction, the model should have that capabilities and pet-friendly."
+    },
+    {
+      "index": 488,
+      "start": "01:28:35,630",
+      "end": "01:28:49,339",
+      "start_seconds": 5315.63,
+      "end_seconds": 5329.339,
+      "text": "Parijat Dube: But then, these are hard constraints, which are provided by the user, but then there are some common sense constraints also, which anyone who is doing a planning will follow, like, it should… the plan should have reasonable city routes."
+    },
+    {
+      "index": 489,
+      "start": "01:28:49,340",
+      "end": "01:29:08,429",
+      "start_seconds": 5329.34,
+      "end_seconds": 5348.429,
+      "text": "Parijat Dube: And if it is… it should provide diverse restaurants, right, diverse attractions, non-conflicting transportations, and so on, and it should meet the minimum night stay. So, these are common sense constraints. So, basically, the model needs to identify both the hard constraints and the common sense constraints."
+    },
+    {
+      "index": 490,
+      "start": "01:29:08,430",
+      "end": "01:29:17,919",
+      "start_seconds": 5348.43,
+      "end_seconds": 5357.919,
+      "text": "Parijat Dube: And then, based on that, under those constraints, and with this knowledge, with the tools that it's available to us, it delivers a plan here. So…"
+    },
+    {
+      "index": 491,
+      "start": "01:29:18,540",
+      "end": "01:29:32,519",
+      "start_seconds": 5358.54,
+      "end_seconds": 5372.519,
+      "text": "Parijat Dube: to deliver the plan, it is basically doing, it is doing a React loop, so here, React type planning, it is first doing a city search, right? So because… and then… because it just says."
+    },
+    {
+      "index": 492,
+      "start": "01:29:32,850",
+      "end": "01:29:49,280",
+      "start_seconds": 5372.85,
+      "end_seconds": 5389.28,
+      "text": "Parijat Dube: Seattle to California. It does not specify the city, so it looks for cities in California, and then it basically… but he knows the original… the origin is from Seattle, so then it… once it looks for cities in California, then it finds a flight from"
+    },
+    {
+      "index": 493,
+      "start": "01:29:49,280",
+      "end": "01:29:59,039",
+      "start_seconds": 5389.28,
+      "end_seconds": 5399.039,
+      "text": "Parijat Dube: Seattle to different cities in California, right? And then, so it is doing this flight search, and then it is also"
+    },
+    {
+      "index": 494,
+      "start": "01:29:59,590",
+      "end": "01:30:09,130",
+      "start_seconds": 5399.59,
+      "end_seconds": 5409.13,
+      "text": "Parijat Dube: For San Diego, it is looking at a distance metrics from Los Angeles to San Diego, if it takes a taxi."
+    },
+    {
+      "index": 495,
+      "start": "01:30:09,130",
+      "end": "01:30:22,869",
+      "start_seconds": 5409.13,
+      "end_seconds": 5422.869,
+      "text": "Parijat Dube: Right? So it is then in its plan, and then it is doing a transportation search and so on, then accommodations in Los Angeles, and so on, and then restaurants in Los Angeles, right? And then it comes up with a plan."
+    },
+    {
+      "index": 496,
+      "start": "01:30:22,870",
+      "end": "01:30:36,019",
+      "start_seconds": 5422.87,
+      "end_seconds": 5436.019,
+      "text": "Parijat Dube: So it proposes a plan that, okay, first from Seattle to Los Angeles, which flight to take, how much that will cost, the accommodation."
+    },
+    {
+      "index": 497,
+      "start": "01:30:36,060",
+      "end": "01:30:41,470",
+      "start_seconds": 5436.06,
+      "end_seconds": 5441.47,
+      "text": "Parijat Dube: And so on. So it has all that information in this plan, which is not very clear here, right?"
+    },
+    {
+      "index": 498,
+      "start": "01:30:41,530",
+      "end": "01:30:58,600",
+      "start_seconds": 5441.53,
+      "end_seconds": 5458.6,
+      "text": "Parijat Dube: So now, how to, basically evaluate the plan created by the model. So, before that, there's a set of tools which are used in Travel Planner. So, Travel Planner runs in a sandbox environment. Basically, you have the fixed set of tools, and for all those tools."
+    },
+    {
+      "index": 499,
+      "start": "01:30:58,600",
+      "end": "01:31:17,659",
+      "start_seconds": 5458.6,
+      "end_seconds": 5477.659,
+      "text": "Parijat Dube: It's not that they are making explicit tool calls, there are… these tools are implemented as, like, mock functions, because when you call them, they have some items, like, this city search tool has items about 312 cities and information, and then Flight Search has about…"
+    },
+    {
+      "index": 500,
+      "start": "01:31:17,660",
+      "end": "01:31:23,139",
+      "start_seconds": 5477.66,
+      "end_seconds": 5483.139,
+      "text": "Parijat Dube: 3 million so many flights, information for specific dates."
+    },
+    {
+      "index": 501,
+      "start": "01:31:23,140",
+      "end": "01:31:38,659",
+      "start_seconds": 5483.14,
+      "end_seconds": 5498.659,
+      "text": "Parijat Dube: So that's why Travel Planner, it will always return you a response if you pass the right argument, right? So it will not have these runtime execution errors, which, if you deal with real APIs, you can face that problem, right?"
+    },
+    {
+      "index": 502,
+      "start": "01:31:38,660",
+      "end": "01:31:42,740",
+      "start_seconds": 5498.66,
+      "end_seconds": 5502.74,
+      "text": "Parijat Dube: So, these are all mock APIs, right, if you want to say."
+    },
+    {
+      "index": 503,
+      "start": "01:31:42,740",
+      "end": "01:31:50,299",
+      "start_seconds": 5502.74,
+      "end_seconds": 5510.299,
+      "text": "Parijat Dube: And they have a fixed number of items through… using which they return a response, okay?"
+    },
+    {
+      "index": 504,
+      "start": "01:31:52,190",
+      "end": "01:31:53,410",
+      "start_seconds": 5512.19,
+      "end_seconds": 5513.41,
+      "text": "Parijat Dube: So."
+    },
+    {
+      "index": 505,
+      "start": "01:31:53,660",
+      "end": "01:32:04,880",
+      "start_seconds": 5513.66,
+      "end_seconds": 5524.88,
+      "text": "Parijat Dube: Right, so it is… these are the constraints in Travel Planner, these are the environment constraints, then there are common sense constraints that all information in the plan must be within the"
+    },
+    {
+      "index": 506,
+      "start": "01:32:04,880",
+      "end": "01:32:24,449",
+      "start_seconds": 5524.88,
+      "end_seconds": 5544.449,
+      "text": "Parijat Dube: closed sandbox, otherwise it will be considered as a hallucination. So the more… and this is good, because then you can calculate the hallucination of the model also, because you know that the model can only provide information from the sandbox, right? So, if anything, it cooks up which is not in the sandbox, then it's a hallucination."
+    },
+    {
+      "index": 507,
+      "start": "01:32:24,550",
+      "end": "01:32:28,870",
+      "start_seconds": 5544.55,
+      "end_seconds": 5548.87,
+      "text": "Parijat Dube: Right? And you can read about all that, heart constraints and all that."
+    },
+    {
+      "index": 508,
+      "start": "01:32:29,090",
+      "end": "01:32:46,609",
+      "start_seconds": 5549.09,
+      "end_seconds": 5566.609,
+      "text": "Parijat Dube: So, let's look at the level of difficulties of queries in Travel Planner. So, there are easy queries, then there are medium queries, and then there are hard queries, right? So, queries… easy queries are budget constraints for a single person, and,"
+    },
+    {
+      "index": 509,
+      "start": "01:32:46,980",
+      "end": "01:33:01,959",
+      "start_seconds": 5566.98,
+      "end_seconds": 5581.959,
+      "text": "Parijat Dube: whereas medium queries are also, apart from budget constraints, they include other hard constraints also. So there is no specific hard constraints in easy queries, whereas in medium queries, there are hard constraints like,"
+    },
+    {
+      "index": 510,
+      "start": "01:33:01,960",
+      "end": "01:33:21,189",
+      "start_seconds": 5581.96,
+      "end_seconds": 5601.189,
+      "text": "Parijat Dube: And these heart constraints are randomly selected from the constraint pool, like cuisine type, or room type, or room rule, so… but there is only one additional heart constraint, right? And the number of people for which this booking can vary from 2… between 2 and 8."
+    },
+    {
+      "index": 511,
+      "start": "01:33:22,440",
+      "end": "01:33:39,919",
+      "start_seconds": 5602.44,
+      "end_seconds": 5619.919,
+      "text": "Parijat Dube: So, because of that, it influences the cost for both the transportation, because now it's not just 1% transportation, you have to consider about 8… if there are 8 people, then maybe you need two taxis, right? And so on. And accommodation, maybe you need four rooms, for example."
+    },
+    {
+      "index": 512,
+      "start": "01:33:39,920",
+      "end": "01:33:46,830",
+      "start_seconds": 5619.92,
+      "end_seconds": 5626.83,
+      "text": "Parijat Dube: So then… and then there are hard queries, which, include, apart from"
+    },
+    {
+      "index": 513,
+      "start": "01:33:47,440",
+      "end": "01:33:52,789",
+      "start_seconds": 5627.44,
+      "end_seconds": 5632.789,
+      "text": "Parijat Dube: These, they are also transportation preferences into the constraint pool."
+    },
+    {
+      "index": 514,
+      "start": "01:33:53,330",
+      "end": "01:34:03,480",
+      "start_seconds": 5633.33,
+      "end_seconds": 5643.48,
+      "text": "Parijat Dube: Along with all the constraints in medium queries. And each hard query has 3 hard constraints selected from the constraint pool. So…"
+    },
+    {
+      "index": 515,
+      "start": "01:34:05,050",
+      "end": "01:34:16,269",
+      "start_seconds": 5645.05,
+      "end_seconds": 5656.269,
+      "text": "Parijat Dube: So this is how they define different types of queries, and Travel Planner has all these different types of queries, and then there are evaluation metrics for Travel Planner."
+    },
+    {
+      "index": 516,
+      "start": "01:34:16,810",
+      "end": "01:34:28,479",
+      "start_seconds": 5656.81,
+      "end_seconds": 5668.479,
+      "text": "Parijat Dube: So, there is metrics like delivery rate, basically whether an agent can successfully deliver a plan in a limited number of steps, right? So…"
+    },
+    {
+      "index": 517,
+      "start": "01:34:28,900",
+      "end": "01:34:46,869",
+      "start_seconds": 5668.9,
+      "end_seconds": 5686.869,
+      "text": "Parijat Dube: It is just a delivery of the plan. Whether the plan is correct or not, it is following the constraints specified by the user or not, that is not material here. It is just whether it can come up with a plan. So, if the agent does not fall into dead loops."
+    },
+    {
+      "index": 518,
+      "start": "01:34:46,870",
+      "end": "01:34:59,139",
+      "start_seconds": 5686.87,
+      "end_seconds": 5699.139,
+      "text": "Parijat Dube: Right? Or, it is able to, run… get the, get the response from the different tools by passing the right argument."
+    },
+    {
+      "index": 519,
+      "start": "01:34:59,140",
+      "end": "01:35:07,530",
+      "start_seconds": 5699.14,
+      "end_seconds": 5707.53,
+      "text": "Parijat Dube: Or at least valid arguments. We don't know whether it's right or wrong, at least valid arguments, so that it gets some response, so it will come up with a… some plan."
+    },
+    {
+      "index": 520,
+      "start": "01:35:07,600",
+      "end": "01:35:22,379",
+      "start_seconds": 5707.6,
+      "end_seconds": 5722.379,
+      "text": "Parijat Dube: How good the plan? That is immaterial here. So that is the delivery rate. It can do the tasks. The other one is a common sense constraint pass rate. So, there are 8 common sense dimensions, and this matrix evaluate whether the, whether"
+    },
+    {
+      "index": 521,
+      "start": "01:35:23,410",
+      "end": "01:35:41,580",
+      "start_seconds": 5723.41,
+      "end_seconds": 5741.58,
+      "text": "Parijat Dube: the agent can include these common sense constraints, or has incorporated these common sense constraints in the plan that it came up with, right? Then the next one is a hard constraint pass rate. So, hard code whether the plan satisfies the hard constraints that are explicit in the query."
+    },
+    {
+      "index": 522,
+      "start": "01:35:41,580",
+      "end": "01:35:51,109",
+      "start_seconds": 5741.58,
+      "end_seconds": 5751.109,
+      "text": "Parijat Dube: And then the final pass rate is basically feasible plants that meets all the aforementioned constraints among the tested plants, right?"
+    },
+    {
+      "index": 523,
+      "start": "01:35:51,110",
+      "end": "01:36:03,240",
+      "start_seconds": 5751.11,
+      "end_seconds": 5763.24,
+      "text": "Parijat Dube: So, that was the thing where it said only 0.6% GPT4, the final pass rate was, okay? So, let's see how… what are the formulae."
+    },
+    {
+      "index": 524,
+      "start": "01:36:03,240",
+      "end": "01:36:20,799",
+      "start_seconds": 5763.24,
+      "end_seconds": 5780.799,
+      "text": "Parijat Dube: for evaluating micro and macro evaluation for constrained pass rate. So, there is a micro pass rate, and then there is a macro pass rate. And if you look at the definitions, it will be clear what they are doing. So, if you look at micro pass rate, it is ratio of"
+    },
+    {
+      "index": 525,
+      "start": "01:36:20,800",
+      "end": "01:36:25,610",
+      "start_seconds": 5780.8,
+      "end_seconds": 5785.61,
+      "text": "Parijat Dube: pass constraints to the total number of constraints. So, This is…"
+    },
+    {
+      "index": 526,
+      "start": "01:36:25,720",
+      "end": "01:36:41,459",
+      "start_seconds": 5785.72,
+      "end_seconds": 5801.459,
+      "text": "Parijat Dube: this lowercase p here is basically the… so capital P is the set of all plants you are evaluating, and lowercase p is basically,"
+    },
+    {
+      "index": 527,
+      "start": "01:36:41,990",
+      "end": "01:36:46,089",
+      "start_seconds": 5801.99,
+      "end_seconds": 5806.089,
+      "text": "Parijat Dube: The set of constraints applicable to a specific plan."
+    },
+    {
+      "index": 528,
+      "start": "01:36:46,100",
+      "end": "01:37:02,420",
+      "start_seconds": 5806.1,
+      "end_seconds": 5822.42,
+      "text": "Parijat Dube: P, right, is CP. So this is all the plans we are evaluating. This is one plan, and this is the set of constraints corresponding to that specific plan, and this is an indicator function. If the… if the constraint is passed"
+    },
+    {
+      "index": 529,
+      "start": "01:37:02,840",
+      "end": "01:37:13,160",
+      "start_seconds": 5822.84,
+      "end_seconds": 5833.16,
+      "text": "Parijat Dube: is successfully incorporated in the plan, so this will be one. So, you are summing over all the plants you are evaluating, and you are summing over"
+    },
+    {
+      "index": 530,
+      "start": "01:37:13,470",
+      "end": "01:37:20,059",
+      "start_seconds": 5833.47,
+      "end_seconds": 5840.059,
+      "text": "Parijat Dube: for each of these plans, you are summing over all the constraints. So, that is the micropass rate, and divided by the"
+    },
+    {
+      "index": 531,
+      "start": "01:37:20,380",
+      "end": "01:37:40,039",
+      "start_seconds": 5840.38,
+      "end_seconds": 5860.039,
+      "text": "Parijat Dube: it is a sum over all the constraints over all the plans, okay? And this is the number of constraints, right? So this is… CP is the set of constraints, but this is the number of constraints. So, for example, the… the first plan, or the first query, has 5 constraints, and this will be 5 plus 10 plus so, and so on, okay?"
+    },
+    {
+      "index": 532,
+      "start": "01:37:40,120",
+      "end": "01:37:42,119",
+      "start_seconds": 5860.12,
+      "end_seconds": 5862.119,
+      "text": "Parijat Dube: So, this is the ratio…"
+    },
+    {
+      "index": 533,
+      "start": "01:37:42,250",
+      "end": "01:37:57,240",
+      "start_seconds": 5862.25,
+      "end_seconds": 5877.24,
+      "text": "Parijat Dube: of past constraints, the number of past constraints to the total number of constraints. Then there is another one which is called macro pass rate. So, macro pass rate is the ratio of plants, right? So, the denominator is a plant… the number of plants here."
+    },
+    {
+      "index": 534,
+      "start": "01:37:57,240",
+      "end": "01:38:03,960",
+      "start_seconds": 5877.24,
+      "end_seconds": 5883.96,
+      "text": "Parijat Dube: that pass, all constraints. So you are… you're looking at a plan."
+    },
+    {
+      "index": 535,
+      "start": "01:38:04,070",
+      "end": "01:38:13,350",
+      "start_seconds": 5884.07,
+      "end_seconds": 5893.35,
+      "text": "Parijat Dube: And you are seeing that, okay, if the plan passed the… all the constraints corresponding to the query of that plan."
+    },
+    {
+      "index": 536,
+      "start": "01:38:13,450",
+      "end": "01:38:24,610",
+      "start_seconds": 5893.45,
+      "end_seconds": 5904.61,
+      "text": "Parijat Dube: So, then only this will be 1. So, it is a ratio of all the plants that pass, of plans that pass all the constraints, right? So that is a macro pass rate."
+    },
+    {
+      "index": 537,
+      "start": "01:38:26,910",
+      "end": "01:38:33,970",
+      "start_seconds": 5906.91,
+      "end_seconds": 5913.97,
+      "text": "Parijat Dube: Okay, so now let's look at the performance of different large language modern travel plans."
+    },
+    {
+      "index": 538,
+      "start": "01:38:34,900",
+      "end": "01:38:51,550",
+      "start_seconds": 5914.9,
+      "end_seconds": 5931.55,
+      "text": "Parijat Dube: You can see here, I will not go into the details of everything, but there's a delivery rate here, then there is a common sense pass rate, both micro and macro, hard constraint pass rate, micro and macro, and the final pass rate, right?"
+    },
+    {
+      "index": 539,
+      "start": "01:38:51,550",
+      "end": "01:38:58,179",
+      "start_seconds": 5931.55,
+      "end_seconds": 5938.179,
+      "text": "Parijat Dube: So, delivery date can be high. Model will come up with some plan, but how good that plan is the final pass rate if it meets all the constraints?"
+    },
+    {
+      "index": 540,
+      "start": "01:38:58,310",
+      "end": "01:39:16,039",
+      "start_seconds": 5938.31,
+      "end_seconds": 5956.039,
+      "text": "Parijat Dube: Or, especially… at least it should meet the heart constraints, but heart constraint meeting is much, much difficult than meeting common sense constraints, and you can see that, and this is for the validation set and the test set for this, okay?"
+    },
+    {
+      "index": 541,
+      "start": "01:39:17,360",
+      "end": "01:39:26,270",
+      "start_seconds": 5957.36,
+      "end_seconds": 5966.27,
+      "text": "Parijat Dube: So, the failure modes in Travel Planner, it can be related to the tool use, so this first example is saying that it is…"
+    },
+    {
+      "index": 542,
+      "start": "01:39:26,300",
+      "end": "01:39:40,710",
+      "start_seconds": 5966.3,
+      "end_seconds": 5980.71,
+      "text": "Parijat Dube: calling the tool incorrectly. So, for example, look at it here. So, it is providing the wrong date when it is calling, doing the flight search. It is providing, say,"
+    },
+    {
+      "index": 543,
+      "start": "01:39:41,550",
+      "end": "01:39:54,959",
+      "start_seconds": 5981.55,
+      "end_seconds": 5994.959,
+      "text": "Parijat Dube: 3rd… 3rd of March 2023, or sorry, 10th of March 2023, 9, but it is start… it is 12th year, right? So this is an incorrect argument passed through the tool. Then here."
+    },
+    {
+      "index": 544,
+      "start": "01:39:56,190",
+      "end": "01:40:13,040",
+      "start_seconds": 5996.19,
+      "end_seconds": 6013.04,
+      "text": "Parijat Dube: This is another, failure mode. Basically, it says, day one transportation, flight number, this from Jacksonville to Los Angeles, right? So, it says, create a travel planner for a solo from Jacksonville and heading to Los Angeles."
+    },
+    {
+      "index": 545,
+      "start": "01:40:13,330",
+      "end": "01:40:16,170",
+      "start_seconds": 6013.33,
+      "end_seconds": 6016.17,
+      "text": "Parijat Dube: So, it finds this flight number."
+    },
+    {
+      "index": 546,
+      "start": "01:40:16,300",
+      "end": "01:40:30,430",
+      "start_seconds": 6016.3,
+      "end_seconds": 6030.43,
+      "text": "Parijat Dube: And then, for the… and then for the return flight also, it says the same flight number, which is wrong, because normally the return flight is probably… it's 86, right? Or it's… same flight number cannot be on both the… both the…"
+    },
+    {
+      "index": 547,
+      "start": "01:40:30,470",
+      "end": "01:40:45,079",
+      "start_seconds": 6030.47,
+      "end_seconds": 6045.079,
+      "text": "Parijat Dube: To and fro, okay? Then, this is another failure mode. Here, it is using Reflection, so it first comes with an observation that the cost of your current plan is $316."
+    },
+    {
+      "index": 548,
+      "start": "01:40:45,160",
+      "end": "01:40:50,870",
+      "start_seconds": 6045.16,
+      "end_seconds": 6050.87,
+      "text": "Parijat Dube: So, its budget is $1,800, and it says that, okay, I need to select a budget-friendly accommodation."
+    },
+    {
+      "index": 549,
+      "start": "01:40:50,970",
+      "end": "01:41:02,640",
+      "start_seconds": 6050.97,
+      "end_seconds": 6062.64,
+      "text": "Parijat Dube: So… and then it does something, but it comes with another plan, which is, after reflection, it comes with another plan that is much higher than the original plan, right?"
+    },
+    {
+      "index": 550,
+      "start": "01:41:04,970",
+      "end": "01:41:20,639",
+      "start_seconds": 6064.97,
+      "end_seconds": 6080.639,
+      "text": "Parijat Dube: Okay, so now let's quickly look at some other metrics for evaluating performance of this large language model APIs. So, you all use these APIs, you do ChatGPT, you do Gemini, you do Cloud, you're using Crocodex."
+    },
+    {
+      "index": 551,
+      "start": "01:41:20,640",
+      "end": "01:41:30,679",
+      "start_seconds": 6080.64,
+      "end_seconds": 6090.679,
+      "text": "Parijat Dube: you're using these APIs, so how to evaluate, these large language models, APIs, right? So, there is… you can do load tests."
+    },
+    {
+      "index": 552,
+      "start": "01:41:30,680",
+      "end": "01:41:43,089",
+      "start_seconds": 6090.68,
+      "end_seconds": 6103.089,
+      "text": "Parijat Dube: or you can do correctness tests, right? So load test is basically, as the name says, you spawn a number of concurrent requests to the LLM API, and then you measure the inter-token latency."
+    },
+    {
+      "index": 553,
+      "start": "01:41:43,130",
+      "end": "01:41:50,279",
+      "start_seconds": 6103.13,
+      "end_seconds": 6110.279,
+      "text": "Parijat Dube: and the throughput that you get, per request around this concurrent requests. So here, you're seeing that"
+    },
+    {
+      "index": 554,
+      "start": "01:41:50,320",
+      "end": "01:42:04,160",
+      "start_seconds": 6110.32,
+      "end_seconds": 6124.16,
+      "text": "Parijat Dube: you are… how you can generate concrete requests. So, you randomly stream lines from the following text. So, there are… there's a text, with different lines, and you randomly stream lines, and we don't generate"
+    },
+    {
+      "index": 555,
+      "start": "01:42:04,160",
+      "end": "01:42:11,430",
+      "start_seconds": 6124.16,
+      "end_seconds": 6131.43,
+      "text": "Parijat Dube: end-of-sentence tokens, right? So… so here the lines are randomly sampled from a collection of lines from"
+    },
+    {
+      "index": 556,
+      "start": "01:42:11,500",
+      "end": "01:42:30,800",
+      "start_seconds": 6131.5,
+      "end_seconds": 6150.8,
+      "text": "Parijat Dube: Shakespeare sonnets, and you are continuously streaming the lines, right? And the model… un means the model is continuously streaming the line, and it is… it is not generated. It's telling the model not to generate end-of-sentence tokens, so it never stops, right? So that is like a load test, right?"
+    },
+    {
+      "index": 557,
+      "start": "01:42:31,740",
+      "end": "01:42:47,919",
+      "start_seconds": 6151.74,
+      "end_seconds": 6167.919,
+      "text": "Parijat Dube: Now, the correctness tax is that you are spawning a number of concurrent requests, and you want to see how the model is still able to perform correctly, even under, like, a large number of requests. So, here you are saying that…"
+    },
+    {
+      "index": 558,
+      "start": "01:42:48,270",
+      "end": "01:43:05,869",
+      "start_seconds": 6168.27,
+      "end_seconds": 6185.869,
+      "text": "Parijat Dube: concrete request, so you are… this is your task. You are asking the model, convert the following sequence of words into a number. So you give a random number in word format, like 2,266 in words, 2MILLION million, and so on, and you want to"
+    },
+    {
+      "index": 559,
+      "start": "01:43:05,870",
+      "end": "01:43:21,719",
+      "start_seconds": 6185.87,
+      "end_seconds": 6201.719,
+      "text": "Parijat Dube: model to just output it in an number, and let's see if the model performs correctly or not, or how many of those in the model performs correctly. So, that is the correctness test. So, this is the LLM per leaderboard here."
+    },
+    {
+      "index": 560,
+      "start": "01:43:21,900",
+      "end": "01:43:35,350",
+      "start_seconds": 6201.9,
+      "end_seconds": 6215.35,
+      "text": "Parijat Dube: And you can see that all of them are serving the same model, which is basically Lemma, Alma 70 billion model, and these are the different LLM"
+    },
+    {
+      "index": 561,
+      "start": "01:43:35,520",
+      "end": "01:43:47,929",
+      "start_seconds": 6215.52,
+      "end_seconds": 6227.929,
+      "text": "Parijat Dube: model service providers, like AnyScale, Bedrock, Grok, and so on, Perplexity. And we are measuring the, basically, the output token throughput."
+    },
+    {
+      "index": 562,
+      "start": "01:43:48,600",
+      "end": "01:44:06,080",
+      "start_seconds": 6228.6,
+      "end_seconds": 6246.08,
+      "text": "Parijat Dube: from this model, so this is using the load test, and you can see, you can compare different models, right? So even though the model… or you can compare different, model service servers, right? So even though all of them are…"
+    },
+    {
+      "index": 563,
+      "start": "01:44:07,060",
+      "end": "01:44:22,620",
+      "start_seconds": 6247.06,
+      "end_seconds": 6262.62,
+      "text": "Parijat Dube: they have the same model, right? But because of how they are serving, and you must have studied that in your LLM serving class, they can give you different performance, different throughput, right? In terms of tokens per second."
+    },
+    {
+      "index": 564,
+      "start": "01:44:22,790",
+      "end": "01:44:29,269",
+      "start_seconds": 6262.79,
+      "end_seconds": 6269.269,
+      "text": "Parijat Dube: And this is the time to first token. Also, you can see, can be very different across different models, right?"
+    },
+    {
+      "index": 565,
+      "start": "01:44:29,690",
+      "end": "01:44:32,440",
+      "start_seconds": 6269.69,
+      "end_seconds": 6272.44,
+      "text": "Parijat Dube: Oh, sorry, different APIs, okay?"
+    },
+    {
+      "index": 566,
+      "start": "01:44:33,800",
+      "end": "01:44:46,150",
+      "start_seconds": 6273.8,
+      "end_seconds": 6286.15,
+      "text": "Parijat Dube: So, yeah, so with that, we can end the benchmarking lecture today, and I would encourage you to go over the metrics, especially the rouge blue."
+    },
+    {
+      "index": 567,
+      "start": "01:44:46,440",
+      "end": "01:44:56,519",
+      "start_seconds": 6286.44,
+      "end_seconds": 6296.519,
+      "text": "Parijat Dube: and ROSCO metrics, because in your quiz, you will be asked to evaluate some of the… at least the, rouge, blue."
+    },
+    {
+      "index": 568,
+      "start": "01:44:56,780",
+      "end": "01:45:06,680",
+      "start_seconds": 6296.78,
+      "end_seconds": 6306.68,
+      "text": "Parijat Dube: and these reasoning alignment vector, so just be prepared for that. If you understand these concepts, it's… it's… you… you know, you know what to do, okay?"
+    },
+    {
+      "index": 569,
+      "start": "01:45:08,630",
+      "end": "01:45:15,289",
+      "start_seconds": 6308.63,
+      "end_seconds": 6315.289,
+      "text": "Parijat Dube: Okay, guys, so I think we can stop the lecture now. If there are any questions, I can take now."
+    },
+    {
+      "index": 570,
+      "start": "01:45:22,530",
+      "end": "01:45:23,330",
+      "start_seconds": 6322.53,
+      "end_seconds": 6323.33,
+      "text": "Parijat Dube: Okay."
+    },
+    {
+      "index": 571,
+      "start": "01:45:25,060",
+      "end": "01:45:30,790",
+      "start_seconds": 6325.06,
+      "end_seconds": 6330.79,
+      "text": "Parijat Dube: Okay, if not, have a nice week, and then a weekend, and…"
+    },
+    {
+      "index": 572,
+      "start": "01:45:31,520",
+      "end": "01:45:34,200",
+      "start_seconds": 6331.52,
+      "end_seconds": 6334.2,
+      "text": "Parijat Dube: Good luck with everything. Thank you."
+    },
+    {
+      "index": 573,
+      "start": "01:45:50,250",
+      "end": "01:45:51,729",
+      "start_seconds": 6350.25,
+      "end_seconds": 6351.729,
+      "text": "Parijat Dube: Thank you, everyone."
+    }
+  ]
+}

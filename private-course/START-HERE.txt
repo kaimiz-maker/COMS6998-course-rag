@@ -1,0 +1,10 @@
+Extract this archive into the course-rag repository. Keep private-course/ at the repository root and start PowerShell there.
+Use the provided slides.jsonl to reproduce the indexed slide text, including existing OCR.
+
+python -m pip install -r requirements-chat.txt
+python rag.py --db semester.db init
+$corpus = (python rag.py --db semester.db ingest-captions private-course/captions_json --materials private-course/slides.jsonl | ConvertFrom-Json).corpus_id
+python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
+python -m streamlit run app.py --server.address 127.0.0.1
+
+Open http://127.0.0.1:8501 and select Semester. See the repository README for Dense and Hybrid setup.
