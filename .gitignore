@@ -8,3 +8,5 @@ __pycache__/
 /course_eval.jsonl
 /Lecture-*.pdf
 /Lecture-*.pptx
+/.rag-cache/
+/private-course/
