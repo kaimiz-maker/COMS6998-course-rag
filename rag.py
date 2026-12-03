@@ -330,7 +330,9 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
     return {"route": "abstain", "answer": abstain, "citations": []}
 
 
-def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_ms=0):
+def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_ms=0, run_config=None):
+    """run_config: extra run settings to log, e.g. a src/retriever spec (see
+    src/retriever/pipeline.py). It replaces the built-in --retrieval details."""
     version = hashlib.sha256(stable_json(cases).encode()).hexdigest()
     selected = [case for case in cases if case["split"] == split]
     if not selected:
@@ -338,10 +340,13 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
     config = {"architecture": "fts5-bm25" if mode == "bm25" else mode,
               "top_k": top_k, "sqlite_version": sqlite3.sqlite_version,
               "implementation_version": 2, "setup_ms": setup_ms}
-    if mode != "bm25":
-        config.update(embedding_model=MODEL_ID, embedding_revision=REVISION)
-    if mode == "hybrid":
-        config.update(rrf_constant=RRF_CONSTANT, candidate_depth=max(RRF_DEPTH, top_k))
+    if run_config:
+        config.update(run_config)
+    else:
+        if mode != "bm25":
+            config.update(embedding_model=MODEL_ID, embedding_revision=REVISION)
+        if mode == "hybrid":
+            config.update(rrf_constant=RRF_CONSTANT, candidate_depth=max(RRF_DEPTH, top_k))
     recalls = []
     timings = []
     with db:
@@ -369,12 +374,17 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
             if case["route"] == "answer" and evidence:
                 matches.append(bool(evidence & retrieved))
                 recalls.append(len(evidence & retrieved) / len(evidence))
+            last = getattr(retrieve, "last", None)  # src/retriever adapters report real usage
+            if last is not None:
+                hops, cost = last.usage.search_hops, last.usage.cost_usd
+            else:
+                hops = (2 if mode == "hybrid" else 1) * int(bool(re.search(r"[^\W_]", query)))
+                cost = 0
             db.execute(
                 """INSERT INTO results(run_id, dataset_version, case_id, hits_json, retrieval_ms,
                                        wall_ms, cpu_ms, search_hops, cost_usd)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)""",
-                (run, version, case["id"], stable_json(hits), elapsed, elapsed, cpu_ms,
-                 (2 if mode == "hybrid" else 1) * int(bool(re.search(r"[^\W_]", query)))),
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (run, version, case["id"], stable_json(hits), elapsed, elapsed, cpu_ms, hops, cost),
             )
     return {"run_id": run, "cases": len(selected), "retrieval": mode, "top_k": top_k,
             "evidence_cases": len(matches),
@@ -430,6 +440,9 @@ def main():
         command.add_argument("--top-k", type=int, default=5)
         command.add_argument("--retrieval", choices=("bm25", "dense", "hybrid"), default="bm25")
         command.add_argument("--cache-dir", type=Path, default=Path(".rag-cache"))
+        command.add_argument("--retriever", metavar="PRESET_OR_SPEC",
+                             help="use a src/retriever preset (e.g. hybrid-rerank) or a JSON spec file "
+                                  "instead of --retrieval; needs requirements.txt")
     args = parser.parse_args()
     try:
         with closing(sqlite3.connect(args.db)) as db:
@@ -457,8 +470,18 @@ def main():
                     raise ValueError("Unknown corpus ID")
                 if args.top_k < 1:
                     raise ValueError("top-k must be positive")
+                if args.retriever and args.retrieval != "bm25":
+                    raise ValueError("Use either --retrieval or --retriever, not both")
                 started = time.perf_counter()
-                retrieve = prepare_retrieval(db, args.corpus, args.retrieval, args.cache_dir)
+                if args.retriever:
+                    # Imported only when used, so rag.py runs without src/retriever's dependencies.
+                    from src.retriever.pipeline import build_pipeline_retriever
+
+                    retrieve = build_pipeline_retriever(db, args.corpus, args.retriever)
+                    mode, run_config = args.retriever, retrieve.config()
+                else:
+                    retrieve = prepare_retrieval(db, args.corpus, args.retrieval, args.cache_dir)
+                    mode, run_config = args.retrieval, None
                 setup_ms = (time.perf_counter() - started) * 1000
                 if args.command == "search":
                     result = (search(db, args.question, args.top_k) if retrieve is None
@@ -470,9 +493,9 @@ def main():
                     if len({case["id"] for case in cases}) != len(cases):
                         raise ValueError("Duplicate evaluation case ID")
                     result = evaluate(db, args.corpus, cases, args.split, args.top_k,
-                                      retrieve, args.retrieval, setup_ms)
+                                      retrieve, mode, setup_ms, run_config)
         print(json.dumps(result, indent=2))
-    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, RuntimeError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 
 

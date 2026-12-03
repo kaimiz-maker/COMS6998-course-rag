@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -213,6 +215,62 @@ class MethodTest(unittest.TestCase):
             create_retriever({"type": "dense", "embedder": {"type": "openai", "model": "some-new-model"}})
         spec = {"type": "openai", "model": "some-new-model", "price_per_1m_tokens": 0.05}
         self.assertEqual(create_retriever({"type": "dense", "embedder": spec}).embedder.price, 0.05)
+
+
+class PipelineTest(unittest.TestCase):
+    """src/retriever plugged into rag.py's ask/evaluate and CLI."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.database = Path(self.directory.name) / "course.db"
+        with closing(sqlite3.connect(self.database)) as db:
+            db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+            records = rag.read_jsonl(ROOT / "examples/sources.jsonl")
+            self.corpus = rag.ingest(db, records, 180, 30)
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_evaluate_logs_real_usage_and_spec(self):
+        from src.retriever.pipeline import build_pipeline_retriever
+
+        spec_file = Path(self.directory.name) / "hash-hybrid.json"
+        spec_file.write_text(json.dumps(SPECS["hybrid"]), encoding="utf-8")
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            retrieve = build_pipeline_retriever(db, self.corpus, str(spec_file))
+            cases = rag.read_jsonl(ROOT / "examples/eval.jsonl")
+            result = rag.evaluate(db, self.corpus, cases, "dev", 5, retrieve, retrieve.name, 0,
+                                  retrieve.config())
+            self.assertEqual(result["retrieval"], "hash-hybrid")
+            config = json.loads(db.execute("SELECT config_json FROM runs WHERE id=?",
+                                           (result["run_id"],)).fetchone()[0])
+            self.assertEqual(config["architecture"], "src.retriever")
+            self.assertEqual(config["retriever"]["type"], "hybrid")
+            self.assertNotIn("embedding_model", config)  # MiniLM details belong to --retrieval only
+            hops = [row[0] for row in db.execute("SELECT search_hops FROM results WHERE run_id=?",
+                                                 (result["run_id"],))]
+            self.assertEqual(hops, [2] * len(hops))  # bm25 + dense per question
+
+    def test_cli_retriever_flag(self):
+        def run(*args, check=True):
+            done = subprocess.run([sys.executable, "rag.py", "--db", str(self.database), *args],
+                                  cwd=ROOT, capture_output=True, text=True, check=check)
+            return json.loads(done.stdout) if check else done
+
+        default = run("search", "What is BM25?", "--corpus", self.corpus)
+        plugged = run("search", "What is BM25?", "--corpus", self.corpus, "--retriever", "bm25")
+        self.assertEqual([(h["source_key"], h["locator"]) for h in plugged],
+                         [(h["source_key"], h["locator"]) for h in default])
+        answer = run("ask", "What is BM25?", "--corpus", self.corpus, "--retriever", "bm25")
+        self.assertEqual(answer["route"], "answer")
+        result = run("eval", str(ROOT / "examples/eval.jsonl"), "--corpus", self.corpus,
+                     "--retriever", "bm25")
+        self.assertEqual(result["evidence_hit_at_k"], 1.0)
+        both = run("search", "x", "--corpus", self.corpus, "--retriever", "bm25",
+                   "--retrieval", "dense", check=False)
+        self.assertNotEqual(both.returncode, 0)
+        self.assertIn("not both", both.stderr)
 
 
 if __name__ == "__main__":
