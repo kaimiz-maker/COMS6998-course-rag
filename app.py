@@ -10,8 +10,9 @@ import streamlit as st
 from dense import DenseIndex
 from course_chain import evidence_chain
 from local_tutor import LocalTutor
-from rag import ask, ingest, prepare_retrieval, read_jsonl, search
+from rag import ask, default_model, ingest, load_env, prepare_retrieval, read_jsonl, search
 
+load_env()  # OPENAI_API_KEY and OPENAI_MODEL from .env; real environment variables win
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".rag-cache"
@@ -146,12 +147,12 @@ def main():
         answer_mode = st.selectbox("Answer mode", answer_modes)
         use_model = answer_mode == "OpenAI"
         if not key_configured:
-            st.caption("Set OPENAI_API_KEY before starting the app to enable generated answers.")
+            st.caption("Set OPENAI_API_KEY in .env before starting the app to enable generated answers.")
         if use_model:
             st.caption("Questions and retrieved excerpts are sent to OpenAI.")
         with st.expander("Advanced settings"):
             top_k = st.slider("Evidence candidates", 1, 15, 5)
-            model = (st.text_input("Generation model", "gpt-4.1-mini").strip()
+            model = (st.text_input("Generation model", default_model()).strip()
                      if use_model else None)
         if st.button("Clear chat", disabled=not st.session_state.turns):
             st.session_state.turns = []

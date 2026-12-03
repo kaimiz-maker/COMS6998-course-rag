@@ -86,6 +86,24 @@ class StarterTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "valid inline citations"):
                     ask(None, "What is BM25?", 5, "test-model")
 
+    def test_model_comes_from_env(self):
+        import os
+        import rag
+
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            env_file.write_text('OPENAI_MODEL = "gpt-test-from-env"\n# comment = ignored\n',
+                                encoding="utf-8")
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("OPENAI_MODEL", None)
+                self.assertEqual(rag.default_model(), rag.DEFAULT_OPENAI_MODEL)
+                rag.load_env(env_file)
+                self.assertEqual(rag.default_model(), "gpt-test-from-env")
+                os.environ["OPENAI_MODEL"] = "gpt-real-env"
+                rag.load_env(env_file)  # a real environment variable wins over .env
+                self.assertEqual(rag.default_model(), "gpt-real-env")
+                self.assertNotIn("# comment", os.environ)
+
     def test_caption_import_and_timestamp_citation(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)

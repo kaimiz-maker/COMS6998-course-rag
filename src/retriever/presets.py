@@ -11,10 +11,12 @@ from typing import Any
 
 BM25 = {"type": "bm25"}
 DENSE_LOCAL = {"type": "dense", "embedder": {"type": "local", "model": "BAAI/bge-small-en-v1.5"}}
-DENSE_OPENAI = {"type": "dense", "embedder": {"type": "openai", "model": "text-embedding-3-small"}}
+# OpenAI models come from OPENAI_EMBEDDING_MODEL / OPENAI_MODEL in .env (defaults
+# text-embedding-3-small / gpt-4.1-mini). spec() records the model actually used.
+DENSE_OPENAI = {"type": "dense", "embedder": {"type": "openai"}}
 HYBRID = {"type": "hybrid", "retrievers": [BM25, DENSE_LOCAL]}
 CROSS_ENCODER = {"type": "cross_encoder", "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"}
-CHAT = {"type": "openai", "model": "gpt-4.1-mini"}
+CHAT = {"type": "openai"}
 
 PRESETS: dict[str, dict[str, Any]] = {
     "bm25": BM25,                                                                    # R0

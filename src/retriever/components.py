@@ -14,6 +14,7 @@ when loaded, so BM25-only use doesn't import torch.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import numpy as np
@@ -93,8 +94,9 @@ class LocalEmbedder:
 class OpenAIEmbedder:
     """OpenAI embeddings API. Paid, and sends chunk text to OpenAI."""
 
-    def __init__(self, model: str = "text-embedding-3-small", price_per_1m_tokens: float | None = None,
+    def __init__(self, model: str | None = None, price_per_1m_tokens: float | None = None,
                  dimensions: int | None = None, batch_size: int = 256):
+        model = model or os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip() or "text-embedding-3-small"
         if price_per_1m_tokens is None:
             if model not in openai_api.EMBEDDING_PRICES:
                 raise ValueError(f"No known price for {model}; pass price_per_1m_tokens in the spec")
@@ -167,8 +169,9 @@ class CrossEncoderReranker:
 
 @LLMS.register("openai")
 class OpenAIChat:
-    def __init__(self, model: str = "gpt-4.1-mini", input_price_per_1m: float | None = None,
+    def __init__(self, model: str | None = None, input_price_per_1m: float | None = None,
                  output_price_per_1m: float | None = None, temperature: float | None = 0):
+        model = model or os.environ.get("OPENAI_MODEL", "").strip() or "gpt-4.1-mini"
         if input_price_per_1m is None or output_price_per_1m is None:
             if model not in openai_api.CHAT_PRICES:
                 raise ValueError(f"No known price for {model}; pass input_price_per_1m and "

@@ -211,10 +211,29 @@ def short_excerpt(source, terms, question):
     return " ".join(words[:45]) + ("…" if len(words) > 45 else "")
 
 
+DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
+
+
+def load_env(path=Path(__file__).resolve().with_name(".env")):
+    """Read KEY = value lines from the project's .env. Real environment variables win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if sep and key and not key.startswith("#"):
+            os.environ.setdefault(key, value.strip().strip("\"'"))
+
+
+def default_model():
+    """Generation model: OPENAI_MODEL from the environment or .env, else DEFAULT_OPENAI_MODEL."""
+    return os.environ.get("OPENAI_MODEL", "").strip() or DEFAULT_OPENAI_MODEL
+
+
 def generate_answer(question, sources, model):
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
-        raise ValueError("Set OPENAI_API_KEY before using --model")
+        raise ValueError("Set OPENAI_API_KEY in .env or the environment to generate answers")
     request = Request(
         "https://api.openai.com/v1/chat/completions",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -454,7 +473,9 @@ def main():
     lookup.add_argument("question")
     question = commands.add_parser("ask")
     question.add_argument("question")
-    question.add_argument("--model", help="Use this OpenAI model to generate an answer")
+    question.add_argument("--model", nargs="?", const="", metavar="MODEL",
+                          help="generate the answer with OpenAI; without a value, use OPENAI_MODEL "
+                               f"from .env (default {DEFAULT_OPENAI_MODEL})")
     benchmark = commands.add_parser("eval")
     benchmark.add_argument("input", type=Path)
     benchmark.add_argument("--split", choices=("dev", "test"), default="dev")
@@ -467,6 +488,7 @@ def main():
                              help="use a src/retriever preset (e.g. hybrid-rerank) or a JSON spec file "
                                   "instead of --retrieval; needs requirements.txt")
     args = parser.parse_args()
+    load_env()
     try:
         with closing(sqlite3.connect(args.db)) as db:
             db.row_factory = sqlite3.Row
@@ -510,7 +532,8 @@ def main():
                     result = (search(db, args.question, args.top_k) if retrieve is None
                               else retrieve(args.question, args.top_k))
                 elif args.command == "ask":
-                    result = ask(db, args.question, args.top_k, args.model, retrieve)
+                    model = None if args.model is None else (args.model or default_model())
+                    result = ask(db, args.question, args.top_k, model, retrieve)
                 else:
                     cases = read_jsonl(args.input)
                     if len({case["id"] for case in cases}) != len(cases):

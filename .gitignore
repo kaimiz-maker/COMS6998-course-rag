@@ -3,6 +3,7 @@ __pycache__/
 *.db-*
 .env
 .env.*
+!.env.example
 /.venv/
 /course_sources.jsonl
 /course_eval.jsonl
