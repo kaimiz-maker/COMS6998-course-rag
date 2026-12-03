@@ -1,0 +1,42 @@
+"""Minimal OpenAI HTTP client (standard library only, like src/rag/rag.py).
+
+Prices are USD per 1M tokens. They were current when this file was written;
+check https://openai.com/api/pricing before reporting costs, and pass the price
+explicitly in the spec for any model not listed here.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+EMBEDDING_PRICES = {
+    "text-embedding-3-small": 0.02,
+    "text-embedding-3-large": 0.13,
+}
+CHAT_PRICES = {  # (input, output)
+    "gpt-4.1-mini": (0.40, 1.60),
+    "gpt-4.1-nano": (0.10, 0.40),
+    "gpt-4o-mini": (0.15, 0.60),
+}
+
+
+def post(path: str, payload: dict, timeout: float = 60) -> dict:
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key:
+        raise ValueError("Set OPENAI_API_KEY (in the environment or .env) to use OpenAI components")
+    request = Request(
+        f"https://api.openai.com/v1/{path}",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        data=json.dumps(payload).encode("utf-8"),
+    )
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            return json.load(response)
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:300]
+        raise ValueError(f"OpenAI API returned HTTP {exc.code}: {detail}") from exc
+    except URLError as exc:
+        raise ValueError(f"Could not reach the OpenAI API: {exc.reason}") from exc

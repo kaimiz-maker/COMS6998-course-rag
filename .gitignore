@@ -8,3 +8,8 @@ __pycache__/
 /course_eval.jsonl
 /Lecture-*.pdf
 /Lecture-*.pptx
+/src/rag/sources/captions/
+/src/rag/sources/captions_json/
+/src/rag/sources/captions_text/
+/src/rag/sources/transcripts.jsonl
+/data/index_cache/

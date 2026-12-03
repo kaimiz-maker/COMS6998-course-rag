@@ -264,7 +264,9 @@ def main():
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
             if args.command == "init":
-                db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+                # schema.sql lives at the project root, two levels above src/rag/.
+                schema = Path(__file__).resolve().parents[2] / "schema.sql"
+                db.executescript(schema.read_text(encoding="utf-8"))
                 result = {"database": str(args.db)}
             elif args.command == "ingest":
                 result = {"corpus_id": ingest(db, read_jsonl(args.input), args.chunk_words, args.overlap)}

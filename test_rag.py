@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from rag import ask
+from src.rag.rag import ask
 
 ROOT = Path(__file__).resolve().parent
 
@@ -17,7 +17,8 @@ class StarterTest(unittest.TestCase):
     def test_generated_citations(self):
         hit = {"source_key": "lecture", "locator": "p. 7", "body": "BM25 ranks keywords."}
         duplicate = {**hit, "locator": "p. 9", "body": "bm25 ranks  keywords."}
-        with patch("rag.search", return_value=[hit, duplicate]), patch("rag.generate_answer") as generate:
+        with (patch("src.rag.rag.search", return_value=[hit, duplicate]),
+              patch("src.rag.rag.generate_answer") as generate):
             generate.return_value = {
                 "route": "answer", "answer": "BM25 ranks keywords. [1]", "citation_ids": [1],
             }
@@ -34,7 +35,7 @@ class StarterTest(unittest.TestCase):
 
             def run(*args, check=True):
                 result = subprocess.run(
-                    [sys.executable, "rag.py", "--db", str(database), *args],
+                    [sys.executable, "-m", "src.rag.rag", "--db", str(database), *args],
                     cwd=ROOT, check=check, capture_output=True, text=True,
                 )
                 return json.loads(result.stdout) if check else result

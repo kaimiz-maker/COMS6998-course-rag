@@ -1,0 +1,4 @@
+# Install into the project venv:  .venv/Scripts/python -m pip install -r requirements.txt
+# src/rag and utils/ use only the standard library. These are for src/retriever:
+numpy==2.5.5                   # dense search
+sentence-transformers==6.3.0   # local embedding model and cross-encoder reranker (pulls in torch)
