@@ -17,6 +17,13 @@ Open [http://127.0.0.1:8501](http://127.0.0.1:8501) on the same computer. Keep t
 
 A fresh clone opens with fictional demo sources. Try **What is BM25?** and expand the citation under **Sources**. No API key is needed. The sidebar lets you choose the source collection and retrieval mode.
 
+## Data used
+
+- **RAG knowledge base:** 10 lecture decks (Lectures 1–10) and timestamped Panopto captions from 11 recordings (September 11–November 20, 2026). Lecture deck and recording text are indexed for retrieval. EdStem is planned.
+- **Retrieval evaluation:** A local `course_eval.jsonl` contains questions, expected behavior, and labeled slide or recording evidence. The team can share the file through the course-approved channel.
+- **QLoRA pilot:** [12 fictional question–evidence–answer examples](examples/qlora_train.jsonl) train the answer adapter. The course slides and captions supply evidence at inference time.
+- **Public demo:** [Fictional sources](examples/sources.jsonl) and [sample evaluation questions](examples/eval.jsonl) are included in the repository.
+
 ## Use the real course materials
 
 Get the approved course files from the team. In the project directory, place the ten numbered PDF or PPTX decks in `private-course/slides` and the timestamped caption JSON files in `private-course/captions_json`. Then run:
