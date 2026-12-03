@@ -13,7 +13,7 @@ from .registry import RETRIEVERS
 @RETRIEVERS.register("bm25")
 class BM25Retriever(Retriever):
     """SQLite FTS5 BM25 with the same query building and ranking as
-    src/rag/rag.py search(), but over its own in-memory index so it can be
+    rag.py search(), but over its own in-memory index so it can be
     combined with other retrievers. Free and fast; matches exact words only."""
 
     def __init__(self, max_terms: int = 64):

@@ -1,6 +1,6 @@
 """Tests for src/retriever. Fast and offline: model-based components are
 replaced by small stand-ins registered as plug-ins, the same way a new model
-would be added. Run:  python -m unittest test_retrievers
+would be added. Run from the project root:  python -m unittest tests.test_retrievers
 """
 
 from contextlib import closing
@@ -13,13 +13,13 @@ import unittest
 
 import numpy as np
 
-from src.rag import rag
+import rag
 from src.retriever import (EMBEDDERS, LLMS, PRESETS, RERANKERS, Usage, create_retriever, get_preset,
                            load_chunks)
 from src.retriever.base import Chunk
 from src.retriever.composite import reciprocal_rank_fusion
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]  # project root (this file is in tests/)
 
 
 @EMBEDDERS.register("test-hash")

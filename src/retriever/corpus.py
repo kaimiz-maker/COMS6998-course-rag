@@ -8,7 +8,7 @@ from .base import Chunk
 
 
 def load_chunks(db: sqlite3.Connection, corpus_id: str) -> list[Chunk]:
-    """All chunks of a corpus, ordered like src/rag/rag.py search() breaks ties."""
+    """All chunks of a corpus, ordered like rag.py search() breaks ties."""
     rows = db.execute(
         """SELECT c.id, c.source_key, s.kind, s.title, s.uri, c.locator, c.ordinal, c.body
            FROM chunks c

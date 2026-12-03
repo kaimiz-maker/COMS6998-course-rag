@@ -1,5 +1,5 @@
 """Group caption JSON into time windows in the source JSONL format that
-`python -m src.rag.rag ingest` reads (one record per lecture, one segment per window).
+`python rag.py ingest` reads (one record per lecture, one segment per window).
 
 Each segment's locator is its time range, and the record's uri links to the
 recording, so citations can jump to the moment in the video.

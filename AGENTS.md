@@ -17,22 +17,28 @@ Deadline: report, demo and GitHub due **Dec 15, 2026**. See the schedule in READ
 - **Never print or echo secret values** from `.env`.
 - **Homework material is restricted.** Homework PDFs and solution-like Ed threads must not go into the answer index. They belong in a separate restricted index used to detect homework requests (not built yet).
 - **Sending course text to OpenAI** (the `dense-openai`, `multi-query` and `hyde` retrievers, and `ask --model`) needs instructor permission. Prefer local models when you can.
-- **Run everything from the repo root with `python -m`**, e.g. `python -m src.rag.rag`, `python -m utils.captions_to_json`. Running a file by path breaks imports like `from utils.x import ...`.
+- **Run everything from the repo root.** Root scripts run by file: `python rag.py ...`, `streamlit run app.py`. Code in packages runs as a module: `python -m utils.captions_to_json`, `python -m src.retriever ...`. Running a package file by path breaks imports like `from utils.x import ...`.
+- **`rag.py` stays at the repo root.** Root scripts (`app.py`, `extract_course_slides.py`, `train_qlora.py`) and the tests do `from rag import ...`. The team chose this layout on 2026-12-03, after a brief move to `src/rag/`.
 - **Use the project venv:** `.venv\Scripts\python.exe` (Windows). Install packages with `.venv\Scripts\python -m pip install ...` and record them in `requirements.txt`.
 
 ## Layout
 
 ```
 schema.sql                SQLite schema: corpora, sources, chunks, eval_cases, runs, results
-src/rag/rag.py            Pipeline + CLI (init / ingest / search / ask / eval). Standard library only.
-src/retriever/            Pluggable retrievers (see below). Needs numpy + sentence-transformers.
+rag.py                    Pipeline + CLI (init / ingest / ingest-captions / search / ask / eval)
+dense.py                  DenseIndex (all-MiniLM-L6-v2) + reciprocal_rank_fusion, used by rag.py --mode dense/hybrid
+app.py                    Streamlit chat website (course_chain.py, local_tutor.py; .streamlit/config.toml)
+extract_course_slides.py  Slides -> source JSONL
+train_qlora.py            Optional QLoRA generator experiment (requirements-qlora.txt)
+src/retriever/            Pluggable retrievers for experiments (see below). requirements.txt
 utils/captions_crawler.py     Downloads Panopto captions (SRT)
 utils/captions_to_json.py     SRT -> one JSON per lecture (exact, round-trip verified)
 utils/captions_to_text.py     SRT -> plain text, one caption per line
 utils/captions_to_sources.py  caption JSON -> source JSONL with time windows (for ingest)
-test_rag.py, test_retrievers.py   python -m unittest  (14 tests, all offline)
-examples/                 Fictional sources.jsonl / eval.jsonl used by tests
-src/rag/sources/          Course data (gitignored): captions/, captions_json/, captions_text/, transcripts.jsonl
+tests/                    python -m unittest  (18 tests, all offline; tests/__init__.py makes them discoverable)
+examples/                 Fictional sources.jsonl / eval.jsonl / qlora_train.jsonl used by tests
+src/rag/sources/          Course data only, no code (gitignored): captions/, captions_json/, captions_text/, transcripts.jsonl
+.rag-cache/, private-course/  Teammates' model cache and private course files (gitignored)
 data/index_cache/         Cached dense embeddings (gitignored)
 course.db                 Local SQLite DB (gitignored); holds the transcript corpus
 ```
@@ -43,8 +49,8 @@ course.db                 Local SQLite DB (gitignored); holds the transcript cor
 python -m utils.captions_crawler      # needs PANOPTO_COOKIE in .env; skips files already downloaded
 python -m utils.captions_to_json
 python -m utils.captions_to_sources   # --window 60 (seconds) by default
-python -m src.rag.rag init
-python -m src.rag.rag ingest src/rag/sources/transcripts.jsonl   # prints corpus_id
+python rag.py init
+python rag.py ingest src/rag/sources/transcripts.jsonl   # prints corpus_id
 ```
 
 Things that cost time before:
@@ -71,6 +77,7 @@ r.spec()                              # JSON config; log it with every run
 - **Adding a retriever:** subclass `Retriever` (`src/retriever/base.py`), implement `_build`, `_retrieve` and `spec`, and decorate it with `@RETRIEVERS.register("name")`. Import its module in `src/retriever/__init__.py`. Add it to `SPECS` in `test_retrievers.py` so the contract tests cover it.
 - **Adding an embedder, reranker or LLM:** register a class in the matching registry in `src/retriever/components.py`. Give it a `load()` method if it has a model to load, so model loading happens in `build()` and never counts toward query latency.
 - **BM25 must keep ranking exactly like `rag.search()`.** `test_bm25_matches_rag_search` checks this.
+- **Plugging into the pipeline:** `ask()` and `evaluate()` in `rag.py` accept `retrieve=`, a function `(query, limit) -> hits`. Pass `lambda q, n: r.retrieve(q, n).hits` to use any `src/retriever` retriever there.
 - **Dense embeddings are cached by embedder spec plus chunk text.** Delete `data/index_cache/` to measure real indexing cost.
 - **Prices** for OpenAI models are in `src/retriever/openai_api.py`. Verify them before reporting costs. Unknown models must be given a price in their spec.
 - **Try retrievers from the command line:** `python -m src.retriever search "<q>" --corpus <id> --retriever bm25,hybrid-rerank -k 5`
@@ -88,11 +95,14 @@ Done:
 Not done (ownership per README schedule: A = data, B = retrieval and generation, C = questions, routing and evaluation):
 - Slides and EdStem posts aren't collected yet. Ed needs filtering and author anonymization.
 - No labeled question set yet; `examples/eval.jsonl` is a fictional placeholder.
-- `ask()` and `evaluate()` in `src/rag/rag.py` still call `search()` (BM25) directly. Connecting them to `src/retriever` is the next integration step. The hit format already matches.
+- **Two retrieval stacks exist since the 2026-12-03 merge; the team should pick one.**
+  - `rag.py --mode bm25|dense|hybrid` uses root `dense.py` (all-MiniLM-L6-v2).
+  - `src/retriever/` has all seven presets, plus cost, timing and usage accounting.
+  - Likewise, captions can be loaded two ways: `rag.py ingest-captions` or `utils/captions_to_sources.py`.
 - **Known evaluation gaps** in `evaluate()`:
   - A hit is an exact `(source_key, locator)` string match, which breaks for transcripts when the window size changes. Match by time overlap instead.
-  - Only hit@k is computed; recall@k and MRR are missing.
-  - `config_json` hard-codes `"architecture": "fts5-bm25"`.
-  - `search_hops` is hard-coded.
+  - hit@k and recall@k are computed; MRR is missing.
+  - Check how `search_hops` is counted.
   - There's no warm-up before timing.
 - Homework protection is rule-based only (regexes in `rag.py`). There's no restricted index yet.
+- The 2026-12-03 merge of `main` into `jl7645_dev` once staged course data by accident. If `git ls-files src/rag/sources data` ever lists files, run `git rm -r --cached` on them. `.gitignore` only affects untracked files.

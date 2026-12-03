@@ -1,4 +1,4 @@
-"""Minimal OpenAI HTTP client (standard library only, like src/rag/rag.py).
+"""Minimal OpenAI HTTP client (standard library only, like rag.py).
 
 Prices are USD per 1M tokens. They were current when this file was written;
 check https://openai.com/api/pricing before reporting costs, and pass the price

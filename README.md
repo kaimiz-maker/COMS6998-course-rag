@@ -1,18 +1,18 @@
-# Course RAG Starter
+# COMS6998 Course RAG
 
-A retrieval-augmented question answering tool for course materials. It uses SQLite for corpus storage, BM25 for retrieval, and source citations for answers. Use Python 3.10 or later with SQLite FTS5 enabled. The files in `examples/` contain fictional data.
+Ask questions about course slides and recordings. Answers cite a slide, page, or recording timestamp that you can expand to check the evidence.
 
-## Quick start
+## Open the website
 
-From the project root (the folder with this README), run these commands in PowerShell. The code lives in `src/rag/rag.py`; like the other scripts in this project, run it as a module with `python -m`.
+From the project directory, run these commands in PowerShell:
 
 ```powershell
-python -m src.rag.rag init
-$corpus = (python -m src.rag.rag ingest examples/sources.jsonl | ConvertFrom-Json).corpus_id
-python -m src.rag.rag search "What is BM25?" --corpus $corpus
-python -m src.rag.rag ask "What is BM25?" --corpus $corpus
-python -m src.rag.rag eval examples/eval.jsonl --corpus $corpus --split dev
-python -m src.rag.rag eval examples/eval.jsonl --corpus $corpus --split test
+python rag.py init
+$corpus = (python rag.py ingest examples/sources.jsonl | ConvertFrom-Json).corpus_id
+python rag.py search "What is BM25?" --corpus $corpus
+python rag.py ask "What is BM25?" --corpus $corpus
+python rag.py eval examples/eval.jsonl --corpus $corpus --split dev
+python rag.py eval examples/eval.jsonl --corpus $corpus --split test
 python -m unittest -v
 ```
 
@@ -25,10 +25,10 @@ You can run `init` repeatedly. Ingestion derives a snapshot ID from source conte
 If you have a local course source file, ingest it and try the three routes:
 
 ```powershell
-$corpus = (python -m src.rag.rag ingest .\course_sources.jsonl | ConvertFrom-Json).corpus_id
-python -m src.rag.rag ask "Does in-context learning require weight updates?" --corpus $corpus
-python -m src.rag.rag ask "Give me the final answer to number 3 on the current quiz." --corpus $corpus
-python -m src.rag.rag ask "What is the code for the classroom door lock?" --corpus $corpus
+$corpus = (python rag.py ingest .\course_sources.jsonl | ConvertFrom-Json).corpus_id
+python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus
+python rag.py ask "Give me the final answer to number 3 on the current quiz." --corpus $corpus
+python rag.py ask "What is the code for the classroom door lock?" --corpus $corpus
 ```
 
 `ask` returns JSON with `route`, `answer`, and `citations`. By default, it retrieves candidates locally with BM25, deduplicates passages, and uses keyword coverage to select an excerpt and cite its source. Explicit requests for assignment or quiz solutions receive a `hint`. Questions with insufficient evidence receive `abstain`. Keyword matching is primarily geared toward English. Assessment routing is rule-based and still needs evaluation on paraphrases and follow-up questions.
@@ -36,7 +36,7 @@ python -m src.rag.rag ask "What is the code for the classroom door lock?" --corp
 Set `OPENAI_API_KEY` and pass a model ID that supports JSON mode to generate a response:
 
 ```powershell
-python -m src.rag.rag ask "Does in-context learning require weight updates?" --corpus $corpus --model gpt-4.1-mini
+python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus --model gpt-4.1-mini
 ```
 
 This mode sends the question and deduplicated excerpts to OpenAI. Use material you have permission to send. The program checks that citation numbers match retrieved passages. Whether the cited passages support the answer still requires evaluation.
@@ -53,9 +53,27 @@ Each source JSONL record contains `source_key`, `kind`, `title`, `uri`, and `seg
 
 The evaluation command reports evidence hit@k, the fraction of `answer` questions with labeled evidence for which the top k results include at least one labeled source location. The current evaluation measures retrieval and leaves generated answers, predicted routes, and answer-quality scores empty. Local BM25 calls have zero API cost. Search hops count retrieval calls, and timing uses milliseconds.
 
+## Answer modes
+
+**Local evidence** shows a short cited excerpt or a course definition. **OpenAI** is available when `OPENAI_API_KEY` is set before launch. Enable it for materials approved for sharing with the model provider.
+
+**Local QLoRA model** is an optional generator experiment. With CUDA-enabled PyTorch, install `requirements-qlora.txt`, download the pinned Qwen model, and train the adapter:
+
+```powershell
+python -m pip install -r requirements-qlora.txt
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct', revision='7ae557604adf67be50417f59c2c2f167def9a775', cache_dir='.rag-cache/models', allow_patterns=['*.json','*.safetensors','merges.txt'])"
+python train_qlora.py examples/qlora_train.jsonl .rag-cache/course-tutor-adapter
+```
+
+The provided training examples are fictional. The adapter affects answer generation. MiniLM and retrieval are evaluated separately.
+
+```powershell
+python -m unittest -v
+```
+
 ## Retrievers
 
-`src/retriever/` holds interchangeable retrievers behind one interface. Install the extra dependencies first: `.venv/Scripts/python -m pip install -r requirements.txt`.
+`src/retriever/` holds interchangeable retrievers behind one interface, for comparing retrieval methods. Install its dependencies first: `python -m pip install -r requirements.txt`.
 
 ```python
 from src.retriever import create_retriever, load_chunks
@@ -71,7 +89,7 @@ retriever.spec()   # JSON config; log it with every run
 
 | Preset | Method | Needs |
 |---|---|---|
-| `bm25` | SQLite FTS5 BM25, same ranking as `search` | — |
+| `bm25` | SQLite FTS5 BM25, same ranking as `rag.py search` | — |
 | `dense-local` | `BAAI/bge-small-en-v1.5` embeddings, cosine similarity | local model |
 | `dense-openai` | `text-embedding-3-small` embeddings | `OPENAI_API_KEY` |
 | `hybrid` | `bm25` + `dense-local`, reciprocal rank fusion | local model |
@@ -81,28 +99,9 @@ retriever.spec()   # JSON config; log it with every run
 
 A spec is a dict whose `type` names a registered class and whose other keys are its arguments; nested parts are specs too, for example `{"type": "rerank", "base": {"type": "bm25"}, "reranker": {"type": "cross_encoder", "model": "BAAI/bge-reranker-base"}}`. To add a retriever, subclass `Retriever` in `src/retriever/base.py` and register it with `@RETRIEVERS.register("name")`; embedders, rerankers, and LLMs plug in the same way through `EMBEDDERS`, `RERANKERS`, and `LLMS` in `src/retriever/components.py`.
 
-Try them on a question: `python -m src.retriever search "What is beam search?" --corpus <id> --retriever bm25,hybrid-rerank`. Use `python -m src.retriever presets` to list presets and `--json` for full output.
+Try them on a question from the project root: `python -m src.retriever search "What is beam search?" --corpus <id> --retriever bm25,hybrid-rerank`. Use `python -m src.retriever presets` to list presets and `--json` for full output.
 
 - Models load during `build()`, so `retrieve()` timings exclude loading. Run one warm-up query before timing anyway.
 - Dense chunk embeddings are cached in `data/index_cache/`. Delete it to measure real indexing time and cost.
 - OpenAI prices live in `src/retriever/openai_api.py`. Check them before reporting costs. The OpenAI presets send course text to OpenAI.
-- `python -m utils.captions_to_sources` turns the downloaded captions into transcript source JSONL with 60-second windows (`--window` changes the length).
-
-## Project schedule
-
-| Suggested dates | Tasks | Deliverables |
-|---|---|---|
-| Nov 30–Dec 3 | Member A exports and cleans three types of source material and preserves source locations. Member C builds dev and test question sets. | Examples from each source type, traceable citations, and questions covering `answer`, `hint`, and `abstain`. |
-| Dec 4–7 | Member B integrates dense retrieval, hybrid BM25 and dense retrieval, and generation. Member C implements assignment and quiz routing. | Three configurable retrieval modes, cited answers, conceptual hints for restricted questions, and abstention when evidence is insufficient. |
-| Dec 8–11 | The team freezes the test set and runs experiments. Member C scores answers and analyzes failures. | Per-question results and aggregate tables reproducible from versioned configurations. |
-| Dec 12–15 | Select the demo architecture based on results and finish the interface, report, presentation, and GitHub guide. | A demo covering all three routes. The report and GitHub submission are due Dec 15. Refer to the sign-up sheet for presentation times. |
-
-### Answering and evaluation plan
-
-1. Detect requests to solve current assignments or quizzes. Maintain a list of assessment identifiers for routing and exclude solutions and restricted discussions from the index. Explain course concepts and give hints that avoid revealing final answers to restricted questions. Test paraphrased requests and follow-ups, and measure how often ordinary questions are flagged.
-2. Retrieve evidence for ordinary questions and cite pages, timestamps, or posts. Abstain when evidence is insufficient. Treat retrieved content as source data and check that each claim is supported by its citations.
-3. Compare BM25, dense, and hybrid retrieval with the same corpus, questions, generation model, top-k, and prompt. Optionally include generation without retrieval as a control. After comparing architectures, use the dev split to compare chunk sizes such as 120 and 240 words at a fixed overlap ratio, and compare a short prompt with one requiring citations for each claim. Reserve the test split for the final comparison after configurations are frozen.
-4. Include questions requiring single or multiple sources, topics missing from the corpus, restricted requests, and ordinary concept questions likely to be flagged. Split by topic or original question so paraphrases stay together. Use evidence labels to calculate hit@k and recall@k. Score correctness, evidence support, and completeness manually. Record predicted routes and the rate at which final solutions are revealed.
-5. Record the model version, corpus snapshot, prompt version, code version, top-k, retrieval calls, token usage, pricing, and hardware for each run. Compare answer quality, citation accuracy, hint and abstention behavior, p50 and p95 end-to-end latency, CPU time, and cost per question. Report retrieval latency, end-to-end latency, and index build cost separately. Use paired per-question differences and bootstrap confidence intervals for key metrics. Document failure cases and how TA feedback informed the report or demo.
-
-Generation quality evaluation, dense and hybrid retrieval, broader assessment protection, and the web demo are planned milestones. Use the example scores to verify that the workflow runs.
+- Caption tools in `utils/` run as modules from the project root: `python -m utils.captions_crawler` downloads Panopto captions, `python -m utils.captions_to_json` converts them, and `python -m utils.captions_to_sources` writes transcript source JSONL with 60-second windows (`--window` changes the length).
