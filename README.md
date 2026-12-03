@@ -2,6 +2,27 @@
 
 Ask questions about course slides and recordings. Answers cite a slide, page, or recording timestamp that you can expand to check the evidence.
 
+## Setup
+
+Use Python 3.10 or later with SQLite FTS5. From the project root in PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
+python -m unittest -v
+```
+
+| File | Needed for |
+|---|---|
+| (none) | `rag.py` with BM25 and the caption scripts in `utils/` |
+| `requirements-chat.txt` | The Streamlit website |
+| `requirements-dense.txt` | `rag.py --retrieval dense` or `hybrid` |
+| `requirements.txt` | `src/retriever` presets (`--retriever`) |
+| `requirements-qlora.txt` | The optional QLoRA experiment (see Answer modes) |
+
+Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never commit it. It holds `OPENAI_API_KEY`, the model choices `OPENAI_MODEL` (answers and query rewriting, default `gpt-4.1-mini`) and `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`), and `PANOPTO_COOKIE` for downloading captions. `rag.py`, the website, and `src/retriever` read it automatically; real environment variables take precedence. Once the Hugging Face models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips an online update check that can slow model loading.
+
 ## Open the website
 
 From the project directory, run these commands in PowerShell:
@@ -29,7 +50,15 @@ You can run `init` repeatedly. Ingestion derives a snapshot ID from source conte
 
 ## Use the real course materials
 
-If you have a local course source file, ingest it and try the three routes:
+The course slides, captions, and evaluation questions are in `private-course/` (see `private-course/START-HERE.txt`). Build the semester corpus with:
+
+```powershell
+python rag.py --db semester.db init
+$corpus = (python rag.py --db semester.db ingest-captions private-course/captions_json --materials private-course/slides.jsonl | ConvertFrom-Json).corpus_id
+python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
+```
+
+Pass `--db semester.db` to every command that uses this corpus. If you have another local course source file, ingest it and try the three routes:
 
 ```powershell
 $corpus = (python rag.py ingest .\course_sources.jsonl | ConvertFrom-Json).corpus_id
@@ -40,13 +69,30 @@ python rag.py ask "What is the code for the classroom door lock?" --corpus $corp
 
 `ask` returns JSON with `route`, `answer`, and `citations`. By default, it retrieves candidates locally with BM25, deduplicates passages, and uses keyword coverage to select an excerpt and cite its source. Explicit requests for assignment or quiz solutions receive a `hint`. Questions with insufficient evidence receive `abstain`. Keyword matching is primarily geared toward English. Assessment routing is rule-based and still needs evaluation on paraphrases and follow-up questions.
 
-Set `OPENAI_API_KEY` and pass a model ID that supports JSON mode to generate a response:
+Set `OPENAI_API_KEY` in `.env` and add `--model` to generate a response. A bare `--model` uses `OPENAI_MODEL` from `.env`; `--model <id>` picks a model that supports JSON mode for one run:
 
 ```powershell
-python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus --model gpt-4.1-mini
+python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus --model
+python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus --model gpt-4o-mini
 ```
 
+Generated answers must cite retrieved passages with inline `[n]` markers. When a model lists valid `citation_ids` but leaves the markers out of the text, `ask` appends them and adds `"citations_added": true` to the result; any citation of a passage that wasn't retrieved is rejected. In a 2026-12-03 check on the fictional examples, `gpt-4o-mini` wrote the markers itself in 5 of 5 answers and `gpt-4.1-mini` in 1 of 5.
+
 This mode sends the question and deduplicated excerpts to OpenAI. Use material you have permission to send. The program checks that citation numbers match retrieved passages. Whether the cited passages support the answer still requires evaluation.
+
+## Rebuild the recording transcripts
+
+The caption tools download the Panopto captions with your own login and turn them into source JSONL. Copy the value of the `.ASPXAUTH` cookie from DevTools → Application → Cookies on `cvn.hosted.panopto.com` into `.env` as `PANOPTO_COOKIE = .ASPXAUTH=<value>`, then run:
+
+```powershell
+python -m utils.captions_crawler       # 11 recordings -> src/rag/sources/captions/ (skips existing files)
+python -m utils.captions_to_json       # -> src/rag/sources/captions_json/
+python -m utils.captions_to_sources    # -> src/rag/sources/transcripts.jsonl, 60-second windows (--window to change)
+$corpus = (python rag.py ingest src/rag/sources/transcripts.jsonl | ConvertFrom-Json).corpus_id
+python rag.py search "What is beam search?" --corpus $corpus --retriever hybrid-rerank
+```
+
+The outputs go to `src/rag/sources/`, which isn't part of the repo. The committed captions are in `private-course/captions_json/`; copy refreshed JSON there to update them. If every download prints `FAIL ... empty response`, the cookie has expired: copy a fresh one. Running `ingest` again on the same file returns the same corpus ID, which is the easiest way to get `$corpus` back in a new terminal.
 
 ## Data format
 
@@ -107,6 +153,8 @@ retriever.spec()   # JSON config; log it with every run
 A spec is a dict whose `type` names a registered class and whose other keys are its arguments; nested parts are specs too, for example `{"type": "rerank", "base": {"type": "bm25"}, "reranker": {"type": "cross_encoder", "model": "BAAI/bge-reranker-base"}}`. To add a retriever, subclass `Retriever` in `src/retriever/base.py` and register it with `@RETRIEVERS.register("name")`; embedders, rerankers, and LLMs plug in the same way through `EMBEDDERS`, `RERANKERS`, and `LLMS` in `src/retriever/components.py`.
 
 Try them on a question from the project root: `python -m src.retriever search "What is beam search?" --corpus <id> --retriever bm25,hybrid-rerank`. Use `python -m src.retriever presets` to list presets and `--json` for full output.
+
+The pipeline commands accept them too: add `--retriever <preset or spec.json>` to `rag.py search`, `ask` or `eval`, in place of `--retrieval`. With `--retriever`, `eval` logs the real search hops, cost and the retriever's full spec for each run.
 
 - Models load during `build()`, so `retrieve()` timings exclude loading. Run one warm-up query before timing anyway.
 - Dense chunk embeddings are cached in `data/index_cache/`. Delete it to measure real indexing time and cost.
