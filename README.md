@@ -117,6 +117,24 @@ A slide or page counts only when its locator matches exactly. A recording counts
 
 One untimed warm-up query runs before timing starts. Local BM25 calls have zero API cost. Search hops count retrieval calls, and timing uses milliseconds.
 
+## Testing
+
+There are three checks, all offline:
+
+```powershell
+python -m unittest -v          # 61 unit tests on fictional data (1 expected failure)
+python -m utils.check_eval     # eval.jsonl labels against the slides and captions
+python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
+```
+
+- **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, the caption tools, the eval metrics, the label checker and the retriever plug-ins. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
+  - `test_follow_up_without_context` is an expected failure: `ask()` sees one question at a time, so a follow-up such as "And what about question 4?" isn't recognized as a homework request.
+- **The label check** confirms that every evidence location in `eval.jsonl` exists, and prints coverage and the test split's fingerprint. See `private-course/EVAL-GUIDE.md` before adding questions.
+- **The retrieval eval** scores real course questions (see Data format). Add `--retrieval` or `--retriever` to compare retrievers on the same corpus, split and top-k.
+  - Tune on `dev`.
+  - Run `test` once per configuration for final numbers. The latest comparison is in AGENTS.md under Status.
+- **CI** (`.github/workflows/tests.yml`) runs the unit tests and the label check on Ubuntu and Windows with Python 3.12 and 3.14 for every pull request and push to `main`. It installs only `numpy`, because the tests don't load real models.
+
 ## Answer modes
 
 **Local evidence** shows a short cited excerpt or a course definition. **OpenAI** is available when `OPENAI_API_KEY` is set before launch. Enable it for materials approved for sharing with the model provider.
