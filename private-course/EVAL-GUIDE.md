@@ -42,4 +42,4 @@ One JSON object per line:
 - **`test` is frozen:** don't edit it, and score it only for the final comparison. `python -m utils.check_eval` prints a test fingerprint. When test questions are added, record the new fingerprint below. A different value means the test split changed.
 - **Fix a label only when the label is wrong** (a wrong slide, a missing place that also answers it), never to raise a score.
 
-Test fingerprint: `c919fbe45a031bae` (7 original questions; update this when Phase 4 freezes the new test split).
+Test fingerprint: `4067e7ea81af1f5f` (frozen 2026-12-04: 29 test questions, the 2 original ones plus 27 new).
