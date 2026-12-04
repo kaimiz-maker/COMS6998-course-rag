@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unittest:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # numpy==2.5.5 (pinned in requirements.txt) needs Python 3.12+.
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # The unit tests are offline: model libraries (torch, transformers,
+      # sentence-transformers) are imported lazily and replaced by stand-ins,
+      # so numpy is the only dependency. -c keeps its pin from requirements.txt.
+      - name: Install dependencies
+        run: python -m pip install numpy -c requirements.txt
+      - name: Check SQLite FTS5
+        run: python -c "import sqlite3; sqlite3.connect(':memory:').execute('CREATE VIRTUAL TABLE t USING fts5(x)'); print('FTS5 OK, SQLite', sqlite3.sqlite_version)"
+      - name: Run tests
+        run: python -m unittest -v
