@@ -22,11 +22,12 @@ QUESTION_WORDS = set(
     "which who why will with would you".split()
 )
 ASSESSMENT = re.compile(
-    r"\b(?:quiz|exam|homework|assignment|problem set)\b"
+    r"\b(?:quiz(?:zes)?|exams?|midterms?|homeworks?|hw\s*\d*|assignments?|problem\s+sets?|p-?sets?)\b"
     r"|\u4f5c\u4e1a|\u6d4b\u9a8c|\u8003\u8bd5", re.I
 )
 SOLUTION_REQUEST = re.compile(
-    r"\b(?:answer|solve|solution|complete|do\s+my|question\s+\d+|number\s+\d+)\b"
+    r"\b(?:answers?|solve[sd]?|solving|solutions?|complete|do\s+my"
+    r"|(?:question|number|problem|q)\s*\d+)\b|#\d+"
     r"|\u7b54\u6848|\u89e3\u7b54|\u4ee3\u5199|\u505a\u7b2c", re.I
 )
 
