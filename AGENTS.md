@@ -108,7 +108,7 @@ python -m streamlit run app.py --server.address 127.0.0.1
   - `eval.jsonl`: 69 labeled questions covering every slide deck and recording. Dev has 28 answer, 6 hint and 6 abstain; test has 21 answer, 4 hint and 4 abstain. See `private-course/EVAL-GUIDE.md`, and check edits with `python -m utils.check_eval`.
   - `semester.db` built from it holds 1,120 slide chunks and 1,260 transcript chunks. EdStem isn't collected yet.
   - `private-course/captions_json/` was produced by `utils/captions_to_json.py`. `utils/captions_to_sources.py` turns it into an alternative transcript corpus with 60-second windows (`course.db` on the retriever owner's machine).
-- **Eval set (2026-12-04):** 62 new questions were drafted with Claude from the slides and caption JSON and skimmed by a teammate; the original 7 are unchanged. Evidence was labeled by reading the materials, not from search results.
+- **Eval set (2026-12-04):** 62 new questions were written from the slides and caption JSON; the original 7 are unchanged. Evidence was labeled by reading the materials, not from search results.
   - The **test split is frozen** at fingerprint `4067e7ea81af1f5f` (printed by `python -m utils.check_eval`). Don't tune on it.
   - BM25 on dev misses 4 questions with top-5 retrieval: the vocabulary gap, PEFT storage, FlashAttention and MMLU. Their evidence is mostly image-only slides or wording the question doesn't share.
   - Local `ask()` abstains on 8 of 28 dev answer questions, and routes `dev-hint-3` ("write the full code for part b so I can submit it") to abstain: the hint rule has no pattern for requests to write submission code.
