@@ -44,7 +44,7 @@ You can run `init` repeatedly. Ingestion derives a snapshot ID from source conte
 ## Data used
 
 - **RAG knowledge base:** 10 lecture decks (Lectures 1–10) and timestamped Panopto captions from 11 recordings (September 11–November 20, 2026). Lecture deck and recording text are indexed for retrieval. EdStem is planned.
-- **Retrieval evaluation:** A local `course_eval.jsonl` contains questions, expected behavior, and labeled slide or recording evidence. The team can share the file through the course-approved channel.
+- **Retrieval evaluation:** `private-course/eval.jsonl` holds 69 questions (40 dev, 29 test) with expected routes and labeled slide or recording evidence. `private-course/EVAL-GUIDE.md` explains how to add questions, and `python -m utils.check_eval` checks them.
 - **QLoRA pilot:** [12 fictional question–evidence–answer examples](examples/qlora_train.jsonl) train the answer adapter. The course slides and captions supply evidence at inference time.
 - **Public demo:** [Fictional sources](examples/sources.jsonl) and [sample evaluation questions](examples/eval.jsonl) are included in the repository.
 
