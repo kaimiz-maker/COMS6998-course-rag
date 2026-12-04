@@ -23,7 +23,7 @@ Verified on 2026-12-03 from a clean copy of the repo: no databases, caches or `.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
-python -m unittest                       # expect OK (22 offline tests)
+python -m unittest                       # expect OK (55 offline tests, 1 expected failure)
 
 # 2. Build the semester corpus: 10 slide decks + 11 recordings
 python rag.py --db semester.db init
@@ -112,7 +112,7 @@ python -m streamlit run app.py --server.address 127.0.0.1
 - **Data-quality notes:**
   - Slide text contains OCR noise, e.g. "Deam search".
   - Slide hits have an empty `uri`; only recordings link out, with a Panopto URL.
-  - `ingest-captions` locators include milliseconds (`00:20:53,560–00:21:53,780`); `utils/captions_to_sources.py` uses `HH:MM:SS` ranges. Labeled evidence must use the format of the corpus it's evaluated on.
+  - `ingest-captions` locators include milliseconds (`00:20:53,560–00:21:53,780`); `utils/captions_to_sources.py` uses `HH:MM:SS` ranges. `eval` matches recording evidence by time overlap, so a label in either format works on both.
 - **Retrievers on real transcripts:**
   - Run locally: `bm25`, `dense-local`, `hybrid` and `hybrid-rerank`. Rough CPU latency per query: 2 ms, 20 ms, 20 ms and 650 ms.
   - Run with the live OpenAI API: `multi-query` and `hyde`, about 1.6 s and under $0.001 per question.
@@ -126,7 +126,7 @@ python -m streamlit run app.py --server.address 127.0.0.1
   - `gpt-4.1-mini` still omits the markers in most answers; `gpt-4o-mini` writes them itself.
   - The unit tests mock OpenAI, so they can't catch a prompt-following regression. Rerun a live check after changing the prompt.
 - **Open evaluation gaps:**
-  - Transcript evidence matches by exact locator string, so it breaks when the window size changes. It should match by time overlap.
-  - MRR is missing.
   - `--retrieval` runs log a formula for hops and zero cost.
-  - There's no warm-up query before timing.
+  - Route accuracy uses the local `ask()` only, so it doesn't check routes chosen by an OpenAI model.
+  - Routing sees one question at a time, so a follow-up like "And what about question 4?" isn't recognized as a homework request (`expectedFailure` in `tests/test_routing.py`).
+- **Evaluation since implementation version 3:** transcript evidence matches by time overlap, so labels work on corpora with either locator format and any window size. Before this, the dev mixture-of-experts question scored hit@5 = 0.0 on the 60-second `utils/captions_to_sources.py` transcripts. `eval` also reports MRR, missed questions and route accuracy, and runs a warm-up query before timing.

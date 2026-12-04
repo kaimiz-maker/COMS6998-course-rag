@@ -104,7 +104,18 @@ The outputs go to `src/rag/sources/`, which isn't part of the repo. The committe
 
 Each source JSONL record contains `source_key`, `kind`, `title`, `uri`, and `segments`. Each segment contains `locator` and `text`. Use page numbers for PDF pages, start and end timestamps for transcript segments, and post IDs or course links for permitted EdStem posts. Ingestion accepts prepared JSONL and splits each segment independently by whitespace-delimited words. Short slides often yield a single chunk. Report the actual chunk length distribution when comparing chunk sizes. Keep course materials and original assignment questions in private storage. Publish only approved materials and fictional examples.
 
-The evaluation command reports evidence hit@k, the fraction of `answer` questions with labeled evidence for which the top k results include at least one labeled source location. The current evaluation measures retrieval and leaves generated answers, predicted routes, and answer-quality scores empty. Local BM25 calls have zero API cost. Search hops count retrieval calls, and timing uses milliseconds.
+The evaluation command scores the `answer` questions with labeled evidence:
+
+- `evidence_hit_at_k`: the fraction whose top k results include at least one labeled source location.
+- `evidence_recall_at_k`: the average fraction of each question's labeled locations found in the top k.
+- `evidence_mrr_at_k`: the average of 1 / rank of the first correct result, with 0 when none is in the top k.
+- `missed_cases`: the IDs of questions with no labeled evidence in the top k.
+
+A slide or page counts only when its locator matches exactly. A recording counts when its time range overlaps the labeled range, so labels work across window sizes and both timestamp formats (`00:20:53,560–00:21:53,780` and `00:20:53–00:21:53`).
+
+`eval` also runs the local `ask()` on every question, with the same retrieval and no answer model, and reports `route_accuracy`, `route_accuracy_by_route` and `wrong_route_cases`. The local `ask()` abstains unless one passage covers most of the question's keywords, so a low `answer` route accuracy can come from that rule and not from retrieval. Answer-quality scores stay empty.
+
+One untimed warm-up query runs before timing starts. Local BM25 calls have zero API cost. Search hops count retrieval calls, and timing uses milliseconds.
 
 ## Answer modes
 
