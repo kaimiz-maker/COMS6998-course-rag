@@ -30,3 +30,5 @@ jobs:
         run: python -c "import sqlite3; sqlite3.connect(':memory:').execute('CREATE VIRTUAL TABLE t USING fts5(x)'); print('FTS5 OK, SQLite', sqlite3.sqlite_version)"
       - name: Run tests
         run: python -m unittest -v
+      - name: Check eval labels against the course materials
+        run: python -m utils.check_eval
