@@ -373,6 +373,41 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
     return {"route": "abstain", "answer": abstain, "citations": []}
 
 
+TIME_RANGE = re.compile(
+    r"(\d+):(\d{2}):(\d{2})(?:[,.](\d{1,3}))?\s*[–-]\s*(\d+):(\d{2}):(\d{2})(?:[,.](\d{1,3}))?"
+)
+
+
+def time_range(locator):
+    """'00:20:53,560–00:21:53,780' or '00:20:53–00:21:53' -> (start, end) in seconds, else None."""
+    match = TIME_RANGE.fullmatch(locator.strip())
+    if not match:
+        return None
+    h1, m1, s1, ms1, h2, m2, s2, ms2 = match.groups()
+    start = int(h1) * 3600 + int(m1) * 60 + int(s1) + int((ms1 or "0").ljust(3, "0")) / 1000
+    end = int(h2) * 3600 + int(m2) * 60 + int(s2) + int((ms2 or "0").ljust(3, "0")) / 1000
+    return start, end
+
+
+def evidence_matches(evidence, hit):
+    """Same source, and the same slide or page, or transcript time ranges that overlap.
+    Overlap lets labels survive a change of caption window size or locator format."""
+    if evidence["source_key"] != hit["source_key"]:
+        return False
+    if evidence["locator"] == hit["locator"]:
+        return True
+    labeled, retrieved = time_range(evidence["locator"]), time_range(hit["locator"])
+    return bool(labeled and retrieved) and max(labeled[0], retrieved[0]) < min(labeled[1], retrieved[1])
+
+
+def score_evidence(evidence, hits):
+    """Return (recall, reciprocal rank of the first hit matching any evidence)."""
+    found = [any(evidence_matches(item, hit) for hit in hits) for item in evidence]
+    ranks = [rank for rank, hit in enumerate(hits, 1)
+             if any(evidence_matches(item, hit) for item in evidence)]
+    return sum(found) / len(evidence), 1 / ranks[0] if ranks else 0.0
+
+
 def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_ms=0, run_config=None):
     """run_config: extra run settings to log, e.g. a src/retriever spec (see
     src/retriever/pipeline.py). It replaces the built-in --retrieval details."""
@@ -382,7 +417,9 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
         raise ValueError(f"No {split} cases")
     config = {"architecture": "fts5-bm25" if mode == "bm25" else mode,
               "top_k": top_k, "sqlite_version": sqlite3.sqlite_version,
-              "implementation_version": 2, "setup_ms": setup_ms}
+              "implementation_version": 3, "setup_ms": setup_ms, "warmup_queries": 1,
+              "evidence_match": "same slide/page, or overlapping transcript time range",
+              "route_check": "local ask(), no answer model"}
     if run_config:
         config.update(run_config)
     else:
@@ -391,7 +428,17 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
         if mode == "hybrid":
             config.update(rrf_constant=RRF_CONSTANT, candidate_depth=max(RRF_DEPTH, top_k))
     recalls = []
+    reciprocal_ranks = []
+    missed = []
+    routes = []
+    wrong_routes = []
+    route_check_cost = 0
     timings = []
+    # One untimed query first, so caches and lazy model loading don't land in the first timing.
+    if retrieve is None:
+        search(db, selected[0]["question"], top_k)
+    else:
+        retrieve(selected[0]["question"], top_k)
     with db:
         for case in cases:
             db.execute(
@@ -412,27 +459,49 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
             elapsed = (time.perf_counter() - start) * 1000
             timings.append(elapsed)
             cpu_ms = (time.process_time() - cpu_start) * 1000
-            evidence = {(item["source_key"], item["locator"]) for item in case["evidence"]}
-            retrieved = {(item["source_key"], item["locator"]) for item in hits}
+            evidence = list({(item["source_key"], item["locator"]): item
+                             for item in case["evidence"]}.values())
             if case["route"] == "answer" and evidence:
-                matches.append(bool(evidence & retrieved))
-                recalls.append(len(evidence & retrieved) / len(evidence))
+                recall, reciprocal_rank = score_evidence(evidence, hits)
+                matches.append(recall > 0)
+                recalls.append(recall)
+                reciprocal_ranks.append(reciprocal_rank)
+                if not recall:
+                    missed.append(case["id"])
             last = getattr(retrieve, "last", None)  # src/retriever adapters report real usage
             if last is not None:
                 hops, cost = last.usage.search_hops, last.usage.cost_usd
             else:
                 hops = (2 if mode == "hybrid" else 1) * int(bool(re.search(r"[^\W_]", query)))
                 cost = 0
+            # Route check: the local ask() with this retrieval and no answer model, so it is
+            # free and offline (an LLM-based retriever still makes its own calls).
+            routed = ask(db, query, top_k, retrieve=retrieve)
+            routes.append((case["route"], routed["route"]))
+            if routed["route"] != case["route"]:
+                wrong_routes.append({"id": case["id"], "expected": case["route"], "got": routed["route"]})
+            if last is not None and retrieve.last is not last:
+                route_check_cost += retrieve.last.usage.cost_usd
             db.execute(
-                """INSERT INTO results(run_id, dataset_version, case_id, hits_json, retrieval_ms,
-                                       wall_ms, cpu_ms, search_hops, cost_usd)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (run, version, case["id"], stable_json(hits), elapsed, elapsed, cpu_ms, hops, cost),
+                """INSERT INTO results(run_id, dataset_version, case_id, answer, route, hits_json,
+                                       retrieval_ms, wall_ms, cpu_ms, search_hops, cost_usd)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (run, version, case["id"], routed["answer"], routed["route"], stable_json(hits),
+                 elapsed, elapsed, cpu_ms, hops, cost),
             )
+    by_route = {}
+    for expected, got in routes:
+        by_route.setdefault(expected, []).append(got == expected)
     return {"run_id": run, "cases": len(selected), "retrieval": mode, "top_k": top_k,
             "evidence_cases": len(matches),
             "evidence_hit_at_k": sum(matches) / len(matches) if matches else None,
             "evidence_recall_at_k": sum(recalls) / len(recalls) if recalls else None,
+            "evidence_mrr_at_k": sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else None,
+            "missed_cases": missed,
+            "route_accuracy": sum(got == expected for expected, got in routes) / len(routes),
+            "route_accuracy_by_route": {route: sum(ok) / len(ok) for route, ok in sorted(by_route.items())},
+            "wrong_route_cases": wrong_routes,
+            "route_check_cost_usd": route_check_cost,
             "setup_ms": setup_ms, "retrieval_p50_ms": median(timings),
             "retrieval_p95_ms": quantiles(timings, n=20, method="inclusive")[18]
             if len(timings) > 1 else timings[0]}
