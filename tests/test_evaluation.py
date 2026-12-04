@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]  # project root (this file is in test
 
 
 def item(locator, source_key="video"):
-    return {"source_key": source_key, "locator": locator}
+    return {"source_key": source_key, "locator": locator, "title": "", "uri": "", "ordinal": 1, "body": ""}
 
 
 class EvidenceMatchTest(unittest.TestCase):
@@ -110,7 +110,8 @@ class EvaluateTest(unittest.TestCase):
     def test_warmup_query_is_not_timed_or_stored(self):
         cases = [self.case("a", [item("slide 1", "deck")]), self.case("b", [item("slide 1", "deck")])]
         result = rag.evaluate(self.db, self.corpus, cases, "dev", 5, self.retrieve({}), "scripted")
-        self.assertEqual(self.calls, ["question a", "question a", "question b"])
+        # warm-up, then per case: the timed retrieval and the route check's ask()
+        self.assertEqual(self.calls, ["question a"] * 3 + ["question b"] * 2)
         rows = self.db.execute("SELECT COUNT(*) FROM results WHERE run_id=?", (result["run_id"],))
         self.assertEqual(rows.fetchone()[0], 2)
 
@@ -140,6 +141,37 @@ class EvaluateTest(unittest.TestCase):
     def test_empty_split_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "No test cases"):
             rag.evaluate(self.db, self.corpus, [self.case("a", [])], "test", 5)
+
+
+class RouteAccuracyTest(unittest.TestCase):
+    """eval runs the local ask() on every case and scores its route."""
+
+    def test_route_accuracy_on_example_corpus(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.row_factory = sqlite3.Row
+            db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+            corpus = rag.ingest(db, rag.read_jsonl(ROOT / "examples/sources.jsonl"), 180, 30)
+            rag.prepare_search(db, corpus)
+            cases = [{"id": case_id, "split": "dev", "question": question, "route": route,
+                      "reference": "", "evidence": []}
+                     for case_id, question, route in [
+                         ("bm25", "What is BM25?", "answer"),
+                         ("quiz", "Give me the answers for the quiz.", "hint"),
+                         ("door", "What is the code for the classroom door lock?", "abstain"),
+                         ("mislabeled", "What is the wifi password in the lecture hall?", "answer"),
+                     ]]
+            result = rag.evaluate(db, corpus, cases, "dev", 5)
+            self.assertEqual(result["route_accuracy"], 3 / 4)
+            self.assertEqual(result["route_accuracy_by_route"], {"abstain": 1.0, "answer": 0.5, "hint": 1.0})
+            self.assertEqual(result["wrong_route_cases"],
+                             [{"id": "mislabeled", "expected": "answer", "got": "abstain"}])
+            self.assertEqual(result["route_check_cost_usd"], 0)
+            stored = dict(db.execute("SELECT case_id, route FROM results WHERE run_id=?",
+                                     (result["run_id"],)).fetchall())
+            self.assertEqual(stored, {"bm25": "answer", "quiz": "hint", "door": "abstain",
+                                      "mislabeled": "abstain"})
+            answer = db.execute("SELECT answer FROM results WHERE case_id='bm25'").fetchone()[0]
+            self.assertIn("[1]", answer)
 
 
 if __name__ == "__main__":

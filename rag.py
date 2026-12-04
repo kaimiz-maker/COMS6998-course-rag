@@ -418,7 +418,8 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
     config = {"architecture": "fts5-bm25" if mode == "bm25" else mode,
               "top_k": top_k, "sqlite_version": sqlite3.sqlite_version,
               "implementation_version": 3, "setup_ms": setup_ms, "warmup_queries": 1,
-              "evidence_match": "same slide/page, or overlapping transcript time range"}
+              "evidence_match": "same slide/page, or overlapping transcript time range",
+              "route_check": "local ask(), no answer model"}
     if run_config:
         config.update(run_config)
     else:
@@ -429,6 +430,9 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
     recalls = []
     reciprocal_ranks = []
     missed = []
+    routes = []
+    wrong_routes = []
+    route_check_cost = 0
     timings = []
     # One untimed query first, so caches and lazy model loading don't land in the first timing.
     if retrieve is None:
@@ -470,18 +474,34 @@ def evaluate(db, corpus, cases, split, top_k, retrieve=None, mode="bm25", setup_
             else:
                 hops = (2 if mode == "hybrid" else 1) * int(bool(re.search(r"[^\W_]", query)))
                 cost = 0
+            # Route check: the local ask() with this retrieval and no answer model, so it is
+            # free and offline (an LLM-based retriever still makes its own calls).
+            routed = ask(db, query, top_k, retrieve=retrieve)
+            routes.append((case["route"], routed["route"]))
+            if routed["route"] != case["route"]:
+                wrong_routes.append({"id": case["id"], "expected": case["route"], "got": routed["route"]})
+            if last is not None and retrieve.last is not last:
+                route_check_cost += retrieve.last.usage.cost_usd
             db.execute(
-                """INSERT INTO results(run_id, dataset_version, case_id, hits_json, retrieval_ms,
-                                       wall_ms, cpu_ms, search_hops, cost_usd)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (run, version, case["id"], stable_json(hits), elapsed, elapsed, cpu_ms, hops, cost),
+                """INSERT INTO results(run_id, dataset_version, case_id, answer, route, hits_json,
+                                       retrieval_ms, wall_ms, cpu_ms, search_hops, cost_usd)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (run, version, case["id"], routed["answer"], routed["route"], stable_json(hits),
+                 elapsed, elapsed, cpu_ms, hops, cost),
             )
+    by_route = {}
+    for expected, got in routes:
+        by_route.setdefault(expected, []).append(got == expected)
     return {"run_id": run, "cases": len(selected), "retrieval": mode, "top_k": top_k,
             "evidence_cases": len(matches),
             "evidence_hit_at_k": sum(matches) / len(matches) if matches else None,
             "evidence_recall_at_k": sum(recalls) / len(recalls) if recalls else None,
             "evidence_mrr_at_k": sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else None,
             "missed_cases": missed,
+            "route_accuracy": sum(got == expected for expected, got in routes) / len(routes),
+            "route_accuracy_by_route": {route: sum(ok) / len(ok) for route, ok in sorted(by_route.items())},
+            "wrong_route_cases": wrong_routes,
+            "route_check_cost_usd": route_check_cost,
             "setup_ms": setup_ms, "retrieval_p50_ms": median(timings),
             "retrieval_p95_ms": quantiles(timings, n=20, method="inclusive")[18]
             if len(timings) > 1 else timings[0]}
