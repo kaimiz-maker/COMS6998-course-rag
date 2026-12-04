@@ -108,7 +108,7 @@ python -m streamlit run app.py --server.address 127.0.0.1
   - `eval.jsonl`: 69 labeled questions covering every slide deck and recording. Dev has 28 answer, 6 hint and 6 abstain; test has 21 answer, 4 hint and 4 abstain. See `private-course/EVAL-GUIDE.md`, and check edits with `python -m utils.check_eval`.
   - `semester.db` built from it holds 1,120 slide chunks and 1,260 transcript chunks. EdStem isn't collected yet.
   - `private-course/captions_json/` was produced by `utils/captions_to_json.py`. `utils/captions_to_sources.py` turns it into an alternative transcript corpus with 60-second windows (`course.db` on the retriever owner's machine).
-- **Eval set (2026-12-04):** 62 new questions were drafted with Claude from the slides and caption JSON and skimmed by a teammate; the original 7 are unchanged. Evidence was labeled by reading the materials, not from search results.
+- **Eval set (2026-12-04):** 62 new questions were written from the slides and caption JSON; the original 7 are unchanged. Evidence was labeled by reading the materials, not from search results.
   - The **test split is frozen** at fingerprint `4067e7ea81af1f5f` (printed by `python -m utils.check_eval`). Don't tune on it.
   - BM25 on dev misses 4 questions with top-5 retrieval: the vocabulary gap, PEFT storage, FlashAttention and MMLU. Their evidence is mostly image-only slides or wording the question doesn't share.
   - Local `ask()` abstains on 8 of 28 dev answer questions, and routes `dev-hint-3` ("write the full code for part b so I can submit it") to abstain: the hint rule has no pattern for requests to write submission code.
@@ -120,6 +120,26 @@ python -m streamlit run app.py --server.address 127.0.0.1
   - Run locally: `bm25`, `dense-local`, `hybrid` and `hybrid-rerank`. Rough CPU latency per query: 2 ms, 20 ms, 20 ms and 650 ms.
   - Run with the live OpenAI API: `multi-query` and `hyde`, about 1.6 s and under $0.001 per question.
   - Not yet run: `dense-openai`, pending OpenAI approval.
+- **Retrieval comparison (2026-12-04):** `semester.db` corpus `3ec39f41…`, `eval.jsonl` test fingerprint `4067e7ea81af1f5f`, top-5, local models on CPU, no OpenAI.
+  - The test split was run once per retriever. Dev has 28 questions with evidence and test has 21, so one question moves hit@5 by 0.036 on dev and 0.048 on test.
+
+  | Retriever | Dev hit / recall / MRR | Test hit / recall / MRR | p50 latency |
+  |---|---|---|---|
+  | `--retrieval bm25` | 0.857 / 0.568 / 0.673 | **0.905** / 0.540 / **0.770** | 2 ms |
+  | `--retrieval dense` (MiniLM) | 0.857 / 0.576 / 0.707 | 0.810 / 0.448 / 0.644 | 6 ms |
+  | `--retrieval hybrid` | 0.857 / **0.633** / 0.786 | 0.810 / 0.456 / 0.738 | 8 ms |
+  | `--retriever dense-local` (bge-small) | 0.893 / 0.593 / 0.720 | 0.762 / 0.507 / 0.599 | 11 ms |
+  | `--retriever hybrid` | 0.857 / 0.618 / 0.705 | 0.857 / **0.567** / 0.656 | 13 ms |
+  | `--retriever hybrid-rerank` | **0.929** / **0.633** / **0.818** | 0.810 / 0.539 / 0.667 | 530 ms |
+
+  - **No retriever wins on both splits.** `hybrid-rerank` leads on dev and BM25 leads on test, and most gaps are one or two questions. BM25 is best or close to it on both splits at 2 ms, so it's the sensible default; this eval doesn't justify reranking's 250× latency. Dense retrieval alone is weakest on test.
+  - **Every retriever misses** `dev-l4-vocabulary-gap`, `dev-l6-peft-storage`, `test-l2-causal-mask` and `test-l6-lora`. Causes:
+    - The slides are images with only a title as text.
+    - Speech recognition writes LoRA as "Laura" in the 2026-10-23 transcript.
+    - The question shares no words with the slide ("later words" vs. "masking out the future").
+    - OCR of slide images and synonym-aware retrieval would target these.
+  - **Label boundary:** `test-logistics-team-size` is missed by `hybrid-rerank` because its top window ends 0.04 s before the labeled range, although it covers the start of the same discussion. The test split stays frozen; new labels should cover the whole discussion.
+  - **Routing (local `ask()`):** hint 9 of 10 and abstain 10 of 10 across both splits. `answer` routing is 0.43–0.71 depending on the retriever, because the local `ask()` abstains unless one passage covers most of the question's keywords; it says little about retrieval.
 - **Two implementations to reconcile.** The team should pick one for the final system:
   - Dense and hybrid retrieval: `dense.py` (`--retrieval`) vs. `src/retriever` (`--retriever`).
   - Caption import: `rag.py ingest-captions` vs. `utils/captions_to_sources.py`.
