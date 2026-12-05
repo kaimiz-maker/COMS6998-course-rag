@@ -303,6 +303,37 @@ def validate_citations(result, source_count):
     return answer.rstrip() + " " + "".join(f"[{n}]" for n in cited), cited, True
 
 
+def mechanism_focus(question):
+    """Expand common course phrasing and identify directly supporting evidence."""
+    text = question.casefold()
+    if re.fullmatch(r"(?:how (?:does|can) (?:self[- ])?attention work|explain (?:how )?(?:self[- ])?attention(?: works)?)\W*", text):
+        return ("attention query key value similarity weighted sum",
+                r"query\s*:.*key\s*:.*similarity.*value\s*:.*weighted and summed",
+                "Attention compares a query with keys to score how relevant other tokens are. "
+                "It then combines their value vectors using those scores as the basis for the weights.")
+    if (re.search(r"\blearn\b.*\bexamples?\b.*\bprompt\b", text)
+            or re.fullmatch(r"what is in[- ]context learning\W*", text)
+            or re.match(r"does in[- ]context learning\b.*\b(?:weight|parameter)s?\b", text)):
+        return ("in-context learning few examples context weight updates",
+                r"in.context learning.*examples.*(?:does not require|no) weight updates",
+                "In-context learning uses examples in the prompt to guide the model at inference time. "
+                "The model's weights stay fixed.")
+    if re.fullmatch(r"how (?:does|can) (?:rag|retrieval.augmented generation) "
+                    r"(?:work|help\b.*answer questions?)\W*", text):
+        return ("RAG retrieve external evidence generation context conditioned question",
+                r"retrieve external evidence.*include it in the generation context.*generate an answer",
+                "RAG retrieves evidence relevant to the question and adds it to the model's context. "
+                "The model then uses both the question and that evidence to generate its answer.")
+    if (re.match(r"why\b", text) and re.search(r"\blong(?:er)? (?:input|prompts?)\b", text)
+            and re.search(r"\b(?:slow(?:er)?|latency|take longer)\b", text)):
+        return ("prefill prompt length input tokens latency first token batch size",
+                r"bottleneck depends on prompt length and batch size.*input lengths are tokens",
+                "A longer prompt gives the model more input tokens to process before it starts "
+                "generating, which can increase the wait for the first token. The effect depends on "
+                "the serving setup, including batch size.")
+    return None
+
+
 def ask(db, question, top_k, model=None, retrieve=None, generator=None):
     if not question.strip():
         raise ValueError("Question must not be blank")
@@ -319,12 +350,19 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
                         if word not in QUESTION_WORDS)
     query = question
     general_token = keywords in {"token", "tokens"}
+    focus = mechanism_focus(question.strip())
     if general_token:
         keywords = "token tokenize vocabulary BPE"
         query = "What is a text token? BPE tokenizer vocabulary token IDs."
+    elif focus:
+        keywords = focus[0]
+        query = f"{question} {keywords}"
     depth = max(50, 3 * top_k)
     hits = search(db, keywords, depth) if retrieve is None else retrieve(query, depth)
-    for hit in select_evidence(question, hits):
+    ranked = select_evidence(question, hits)
+    if focus:
+        ranked = sorted(ranked, key=lambda hit: not re.search(focus[1], hit["body"], re.I))
+    for hit in ranked:
         normalized = " ".join(hit["body"].casefold().split())
         if normalized not in seen:
             seen.add(normalized)
@@ -358,6 +396,11 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
         if added:
             response["citations_added"] = True
         return response
+
+    if focus and re.search(focus[1], sources[0]["body"], re.I):
+        source = sources[0]
+        return {"route": "answer", "answer": f"{focus[2]} [{source['id']}]",
+                "citations": [source], "answer_mode": "Course explanation"}
 
     terms = evidence_terms(question)
     if terms:

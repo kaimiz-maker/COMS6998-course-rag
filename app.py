@@ -134,8 +134,7 @@ def main():
         st.header("Course settings")
         corpus_label = st.selectbox("Source collection", list(corpora))
         database, corpus = corpora[corpus_label]
-        vector_ready = database.name == "semester.db" and any(CACHE.glob(f"{corpus}-*.npy"))
-        mode = st.radio("Retrieval", list(MODES), index=2 if vector_ready else 0, horizontal=True,
+        mode = st.radio("Retrieval", list(MODES), horizontal=True,
                         help="BM25 matches keywords. Dense ranks by semantic similarity. Hybrid combines them.")
         key_configured = bool(os.environ.get("OPENAI_API_KEY"))
         local_ready = (ADAPTER / "adapter_model.safetensors").is_file()

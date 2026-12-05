@@ -15,6 +15,20 @@ ROOT = Path(__file__).resolve().parents[1]  # project root (this file is in test
 
 
 class StarterTest(unittest.TestCase):
+    def test_mechanism_answer_requires_matching_evidence(self):
+        unrelated = {"body": "This course covers attention and summarization.", "locator": "p. 1"}
+        supported = {"body": "Attention head roles: query: current token; key: compared for "
+                             "similarity; value: weighted and summed.", "locator": "p. 2"}
+        with patch("rag.search", return_value=[unrelated, supported]) as lookup:
+            result = ask(None, "How does attention work?", 1)
+            self.assertEqual(result["answer_mode"], "Course explanation")
+            self.assertIn("compares a query with keys", result["answer"])
+            self.assertEqual(result["citations"][0]["locator"], "p. 2")
+            self.assertIn("query key value", lookup.call_args.args[1])
+            lookup.return_value = [unrelated]
+            result = ask(None, "How does attention work?", 1)
+            self.assertNotEqual(result.get("answer_mode"), "Course explanation")
+
     def test_definition_prefers_direct_evidence(self):
         transcript = {"body": "We will introduce reinforcement learning in this lecture.",
                       "locator": "00:01"}
