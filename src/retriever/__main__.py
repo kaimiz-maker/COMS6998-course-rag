@@ -22,12 +22,16 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_env(path: Path = ROOT / ".env") -> None:
-    """Read KEY = value lines from .env without overriding real environment variables."""
+    """Read KEY = value lines from .env without overriding real environment variables,
+    then take the [openai] models from config.toml for any variable still unset."""
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             key, sep, value = line.partition("=")
             if sep and key.strip() and not key.strip().startswith("#"):
                 os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+    import settings  # the project root's settings.py; this module runs from the root
+
+    settings.export(settings.load())
 
 
 def parse_retrievers(value: str) -> list[tuple[str, dict | str]]:

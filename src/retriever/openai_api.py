@@ -20,6 +20,9 @@ CHAT_PRICES = {  # (input, output)
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1-nano": (0.10, 0.40),
     "gpt-4o-mini": (0.15, 0.60),
+    # Standard tier, from developers.openai.com/api/docs/pricing on 2026-12-06.
+    "gpt-5.4-mini": (0.75, 4.50),
+    "gpt-5.4-mini-2026-03-17": (0.75, 4.50),
 }
 
 

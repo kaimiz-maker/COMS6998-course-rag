@@ -11,7 +11,7 @@ from typing import Any
 
 BM25 = {"type": "bm25"}
 DENSE_LOCAL = {"type": "dense", "embedder": {"type": "local", "model": "BAAI/bge-small-en-v1.5"}}
-# OpenAI models come from OPENAI_EMBEDDING_MODEL / OPENAI_MODEL in .env (defaults
+# OpenAI models come from [openai] in config.toml, or OPENAI_EMBEDDING_MODEL / OPENAI_MODEL (defaults
 # text-embedding-3-small / gpt-4.1-mini). spec() records the model actually used.
 DENSE_OPENAI = {"type": "dense", "embedder": {"type": "openai"}}
 HYBRID = {"type": "hybrid", "retrievers": [BM25, DENSE_LOCAL]}

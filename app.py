@@ -10,14 +10,27 @@ import streamlit as st
 from dense import DenseIndex
 from course_chain import evidence_chain
 from local_tutor import LocalTutor
-from rag import ask, default_model, ingest, load_env, prepare_retrieval, read_jsonl, search
+from rag import (BUILT_IN_RETRIEVAL, ask, chunking, corpus_records, default_model, ingest, load_env,
+                 load_settings, prepare_retrieval, read_jsonl, search, snapshot_id)
 
-load_env()  # OPENAI_API_KEY and OPENAI_MODEL from .env; real environment variables win
+try:  # needs requirements.txt (src/retriever); without it the local model mode is hidden
+    from generation import PROMPTS
+except ImportError:
+    PROMPTS = {}
+
+load_env()  # OPENAI_API_KEY from .env; real environment variables win
+# Defaults for the sidebar, from config.toml (read again on every rerun, so edits show up).
+SETTINGS = load_settings()
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".rag-cache"
 ADAPTER = CACHE / "course-tutor-adapter"
-MODES = {"BM25": "bm25", "Dense": "dense", "Hybrid": "hybrid"}
+# Sidebar label -> retriever name, as in config.toml [retrieval] retriever.
+RETRIEVERS = {"BM25": "bm25", "Dense · MiniLM": "rag:dense", "Hybrid · MiniLM": "rag:hybrid",
+              "Dense · bge-small": "dense-local", "Hybrid · bge-small": "hybrid",
+              "Hybrid + rerank": "hybrid-rerank"}
+LOCAL_EVIDENCE, LOCAL_MODEL, QLORA, OPENAI = ("Local evidence", "Local model (Qwen)",
+                                              "Local QLoRA model", "OpenAI")
 SUGGESTIONS = {
     "How does in-context learning work?": "Does in-context learning require weight updates?",
     "Why is MoE called sparse?": "Why is a mixture-of-experts model called sparse?",
@@ -55,7 +68,8 @@ def connect(database):
 
 
 def available_corpora():
-    databases = [ROOT / name for name in ("semester.db", "captions.db", "combined.db", "course.db")]
+    databases = [Path(SETTINGS["corpus"]["db"]).resolve()]
+    databases += [ROOT / name for name in ("semester.db", "captions.db", "combined.db", "course.db")]
     configured = os.environ.get("COURSE_RAG_DB")
     if configured:
         databases.insert(0, Path(configured).expanduser().resolve())
@@ -66,17 +80,21 @@ def available_corpora():
             continue
         with closing(connect(database)) as db:
             rows = db.execute("""
-                SELECT corpus_id, kind, count(*) AS total
-                FROM sources GROUP BY corpus_id, kind ORDER BY corpus_id, kind
+                SELECT s.corpus_id, s.kind, count(*) AS total, c.chunk_words
+                FROM sources s JOIN corpora c ON c.id = s.corpus_id
+                GROUP BY s.corpus_id, s.kind ORDER BY s.corpus_id, s.kind
             """)
             summaries = {}
+            words = {}
             for row in rows:
                 summaries.setdefault(row["corpus_id"], {})[row["kind"]] = row["total"]
+                words[row["corpus_id"]] = row["chunk_words"]
             for corpus, counts in summaries.items():
                 if counts.get("slides", 0) not in (0, 10):
                     continue
                 parts = [f"{count} {labels[kind]}" for kind, count in counts.items()]
-                label = f'{database.stem.title()} · {" + ".join(parts)} · {corpus[:8]}'
+                label = (f'{database.stem.title()} · {" + ".join(parts)} · '
+                         f'{words[corpus]}-word chunks · {corpus[:8]}')
                 options[label] = (database, corpus)
     if options:
         return options
@@ -94,9 +112,56 @@ def load_dense(database, corpus):
         return DenseIndex(db, corpus, CACHE)
 
 
+@st.cache_resource(show_spinner=False, max_entries=4)
+def load_retriever(database, corpus, name):
+    """A src/retriever preset or spec file, indexed once per corpus."""
+    from src.retriever import create_retriever, load_chunks
+    from src.retriever.pipeline import load_spec
+
+    retriever = create_retriever(load_spec(name)[1])
+    with closing(connect(database)) as db:
+        retriever.build(load_chunks(db, corpus))
+    return retriever
+
+
 @st.cache_resource(show_spinner=False)
 def load_local_tutor(adapter):
     return LocalTutor(CACHE / "models", adapter)
+
+
+@st.cache_resource(show_spinner=False)
+def load_generator(model, prompt):
+    from generation import Generator, model_spec
+
+    generator = Generator(model_spec(model), prompt)
+    generator.load()
+    return generator
+
+
+@st.cache_data(show_spinner=False)
+def configured_corpus(captions, materials, chunk_size):
+    """The corpus ID that config.toml's [corpus] describes, computed without writing."""
+    try:
+        chunks = chunking(chunk_size)
+        return snapshot_id(corpus_records(captions, materials, chunks), chunks.chunk_words, chunks.overlap)
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+@st.cache_resource(show_spinner=False)
+def local_device():
+    """Where local models run, from [hardware] device in config.toml, e.g. 'GPU: GeForce GTX 1660 Ti'."""
+    from settings import device_info, torch_device
+
+    try:
+        info = device_info(torch_device())
+    except (ImportError, RuntimeError, ValueError) as exc:
+        return f"device error: {exc}"
+    return f'GPU: {info["gpu"]}' if "gpu" in info else info["device"].upper()
+
+
+def default_index(options, value):
+    return options.index(value) if value in options else 0
 
 
 def render_answer(turn):
@@ -132,28 +197,61 @@ def main():
 
     with st.sidebar:
         st.header("Course settings")
-        corpus_label = st.selectbox("Source collection", list(corpora))
+        corpus_settings = SETTINGS["corpus"]
+        wanted = configured_corpus(corpus_settings["captions"], tuple(corpus_settings["materials"]),
+                                   corpus_settings["chunk_size"])
+        labels = list(corpora)
+        preferred = next((label for label, (_, corpus) in corpora.items() if corpus == wanted), None)
+        corpus_label = st.selectbox("Source collection", labels, index=default_index(labels, preferred))
         database, corpus = corpora[corpus_label]
-        vector_ready = database.name == "semester.db" and any(CACHE.glob(f"{corpus}-*.npy"))
-        mode = st.radio("Retrieval", list(MODES), index=2 if vector_ready else 0, horizontal=True,
-                        help="BM25 matches keywords. Dense ranks by semantic similarity. Hybrid combines them.")
+        if wanted and not preferred:
+            st.caption(f"The chunk size {corpus_settings['chunk_size']} set in config.toml isn't built "
+                       'yet. Run `python rag.py search "test"` once to build it.')
+
+        retrievers = dict(RETRIEVERS)
+        configured_retriever = SETTINGS["retrieval"]["retriever"]
+        if configured_retriever not in retrievers.values():
+            retrievers[configured_retriever] = configured_retriever  # e.g. multi-query or a spec file
+        names = list(retrievers.values())
+        mode = st.selectbox("Retrieval", list(retrievers), index=default_index(names, configured_retriever),
+                            help="BM25 matches keywords. Dense ranks by semantic similarity. Hybrid "
+                                 "combines them; rerank re-scores the hybrid top 30 with a cross-encoder.")
+
+        answer_model = SETTINGS["answer"]["model"]
+        kind, _, model_id = answer_model.partition(":")
         key_configured = bool(os.environ.get("OPENAI_API_KEY"))
-        local_ready = (ADAPTER / "adapter_model.safetensors").is_file()
-        answer_modes = ["Local evidence"]
-        if local_ready:
-            answer_modes.append("Local QLoRA model")
+        answer_modes = [LOCAL_EVIDENCE]
+        if PROMPTS:
+            answer_modes.append(LOCAL_MODEL)
+        if (ADAPTER / "adapter_model.safetensors").is_file():
+            answer_modes.append(QLORA)
         if key_configured:
-            answer_modes.append("OpenAI")
-        answer_mode = st.selectbox("Answer mode", answer_modes)
-        use_model = answer_mode == "OpenAI"
+            answer_modes.append(OPENAI)
+        configured_mode = {"extractive": LOCAL_EVIDENCE, "qwen": LOCAL_MODEL}.get(kind, OPENAI)
+        answer_mode = st.selectbox("Answer mode", answer_modes,
+                                   index=default_index(answer_modes, configured_mode))
+        use_model = answer_mode == OPENAI
         if not key_configured:
             st.caption("Set OPENAI_API_KEY in .env before starting the app to enable generated answers.")
         if use_model:
             st.caption("Questions and retrieved excerpts are sent to OpenAI.")
+        if answer_mode == LOCAL_MODEL:
+            st.caption(f"Runs on this computer ({local_device()}). The first answer downloads and "
+                       "loads the model.")
         with st.expander("Advanced settings"):
-            top_k = st.slider("Evidence candidates", 1, 15, 5)
-            model = (st.text_input("Generation model", default_model()).strip()
-                     if use_model else None)
+            top_k = st.slider("Evidence candidates", 1, 15, min(max(SETTINGS["retrieval"]["top_k"], 1), 15))
+            model = None
+            if use_model:
+                openai_id = (model_id if kind == "openai" and model_id
+                             else answer_model if kind not in ("extractive", "qwen", "openai")
+                             else default_model())
+                model = st.text_input("Generation model", openai_id).strip()
+            local_model, prompt_name = None, None
+            if answer_mode == LOCAL_MODEL:
+                local_model = st.text_input("Local model", answer_model if kind == "qwen" else "qwen").strip()
+                prompts = list(PROMPTS)
+                prompt_name = st.selectbox("Prompt", prompts,
+                                           index=default_index(prompts, SETTINGS["answer"]["prompt"]))
         if st.button("Clear chat", disabled=not st.session_state.turns):
             st.session_state.turns = []
             st.rerun()
@@ -163,7 +261,7 @@ def main():
         '<p>Ask about your course and trace the answer back to its sources.</p></header>',
         unsafe_allow_html=True,
     )
-    st.caption("Local mode · cited evidence" if answer_mode == "Local evidence" else answer_mode)
+    st.caption("Local mode · cited evidence" if answer_mode == LOCAL_EVIDENCE else answer_mode)
     if not st.session_state.turns:
         st.markdown("**Try a question**")
         examples = (list(SUGGESTIONS.items())[:2] if database.name in {"semester.db", "combined.db"}
@@ -191,19 +289,27 @@ def main():
         try:
             if use_model and not model:
                 raise ValueError("Enter a model ID or turn off generated answers.")
-            retrieval = MODES[mode]
-            index = load_dense(database, corpus) if retrieval != "bm25" else None
+            name = retrievers[mode]
+            retrieval = BUILT_IN_RETRIEVAL.get(name)  # rag.py's own BM25 / MiniLM, else src/retriever
+            index = load_dense(database, corpus) if retrieval in ("dense", "hybrid") else None
+            built = None if retrieval else load_retriever(database, corpus, name)
             with closing(connect(database)) as db:
-                retrieve = prepare_retrieval(db, corpus, retrieval, CACHE, index)
-                if retrieve is None:
+                if built:
                     def retrieve(query, limit):
-                        return search(db, query, limit)
+                        return built.retrieve(query, limit).hits
+                else:
+                    retrieve = prepare_retrieval(db, corpus, retrieval, CACHE, index)
+                    if retrieve is None:
+                        def retrieve(query, limit):
+                            return search(db, query, limit)
                 try:
                     retrieve = evidence_chain(retrieve)
                 except ImportError:
                     if retrieval == "bm25":
                         retrieve = None
-                generator = load_local_tutor(ADAPTER) if answer_mode == "Local QLoRA model" else None
+                generator = (load_local_tutor(ADAPTER) if answer_mode == QLORA
+                             else load_generator(local_model, prompt_name) if answer_mode == LOCAL_MODEL
+                             else None)
                 turn["result"] = ask(db, prompt, top_k, model, retrieve, generator)
         except (OSError, RuntimeError, ValueError, ImportError, sqlite3.Error) as exc:
             turn["error"] = f"Could not answer this question. {exc}"

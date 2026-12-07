@@ -42,13 +42,16 @@ class DenseIndex:
                 allow_patterns=["config.json", "model.safetensors", "tokenizer.json",
                                 "tokenizer_config.json", "special_tokens_map.json", "vocab.txt"],
             )
+        from settings import torch_device
+
         self.np = np
         self.torch = torch
         torch.set_num_threads(min(torch.get_num_threads(), 4))
+        self.device = torch_device()  # [hardware] device in config.toml
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
         self.model = AutoModel.from_pretrained(
             model_path, local_files_only=True, use_safetensors=True,
-        ).eval()
+        ).to(self.device).eval()
         self.hits = [dict(row) for row in db.execute("""
             SELECT c.source_key, c.locator, c.ordinal, s.title, s.uri, c.body
             FROM chunks c
@@ -79,12 +82,12 @@ class DenseIndex:
 
     def encode(self, texts):
         inputs = self.tokenizer(texts, padding=True, truncation=True, max_length=256,
-                                return_tensors="pt")
+                                return_tensors="pt").to(self.device)
         with self.torch.inference_mode():
             states = self.model(**inputs).last_hidden_state
             mask = inputs["attention_mask"].unsqueeze(-1)
             pooled = (states * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1)
-            return self.torch.nn.functional.normalize(pooled, dim=1).numpy()
+            return self.torch.nn.functional.normalize(pooled, dim=1).float().cpu().numpy()
 
     def search(self, question, limit):
         if limit < 1:

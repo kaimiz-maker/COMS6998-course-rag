@@ -11,6 +11,12 @@ Course RAG answers questions about lecture slides and recordings with verifiable
 - `extract_course_slides.py` prepares slide JSONL. Keep page and slide numbers and recording time ranges intact through ingestion and retrieval.
 - `utils/captions_*.py` download Panopto captions and convert them into transcript source JSONL. See README, "Rebuild the recording transcripts".
 - `local_tutor.py` and `train_qlora.py` implement the optional QLoRA generator experiment. Evaluate changes to retrieval and generation separately.
+- `config.toml` (committed) sets the defaults for every entry point: corpus and chunk size, retriever, top-k, answer model and prompt, OpenAI model IDs, and the experiment grid. `settings.py` loads and validates it (standard library only). Flags beat environment variables, which beat the file, which beats `settings.DEFAULTS`. Add a new setting to `DEFAULTS` so it is validated, and use it through `rag.load_settings()`. Tests run with `COURSE_RAG_CONFIG=none` (`tests/__init__.py`), so they never depend on the team's file.
+  - Local models get their device from `settings.torch_device()` and the answer model its dtype from `settings.torch_dtype()`, driven by `[hardware]` (exported as `COURSE_RAG_DEVICE` / `COURSE_RAG_DTYPE`). A new local model should use them instead of hard-coding `cuda` or `cpu`. GPU support needs `requirements-gpu.txt` (CUDA PyTorch). The unit tests fake torch, so they can't catch real GPU problems.
+  - Without `--corpus`, `search`/`ask`/`eval` build or reuse the corpus `[corpus]` describes, in `[corpus] db`. Commands on fictional data need an explicit `--db` (e.g. `demo.db`), or they write into `semester.db`.
+- `experiments.py` runs the evaluation grid: chunk size × retriever × answer model × prompt, through `rag.ask()`. It measures latency, CPU time, search hops, tokens and cost. `generation.py` holds the named prompts and the `Generator` that `ask()` calls. Answer models are LLM plug-ins: `local` (Qwen via transformers) and `openai` in `src/retriever/components.py`. See README, "Experiments".
+  - Add a prompt to `PROMPTS` in `generation.py`. Keep its reply contract (`[n]` markers or exactly `INSUFFICIENT`) so it runs on every model.
+  - `ingest-captions --chunk-words/--overlap/--window-words/--window-seconds` build the same corpora by hand. Transcript windows cap chunk length, so raise `--window-words` together with `--chunk-words`.
 
 ## Run and verify
 
@@ -23,7 +29,10 @@ Verified on 2026-12-03 from a clean copy of the repo: no databases, caches or `.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
-python -m unittest                       # expect OK (55 offline tests, 1 expected failure)
+python -m unittest                       # expect OK (85 offline tests, 1 expected failure)
+
+# No NVIDIA GPU with CUDA PyTorch? config.toml sets device = "cuda"; override it for this terminal
+$env:COURSE_RAG_DEVICE = "cpu"; $env:COURSE_RAG_DTYPE = "auto"
 
 # 2. Build the semester corpus: 10 slide decks + 11 recordings
 python rag.py --db semester.db init
@@ -63,6 +72,17 @@ python -m streamlit run app.py --server.address 127.0.0.1
 - For an end-to-end smoke test, ask **What is BM25?** and expand the citation.
 - When changing routing, also check an explicit quiz-answer request and a question with insufficient evidence.
 
+### Experiments and the GPU
+
+The commands are in README, "Command cheat sheet", with details under GPU and Experiments.
+
+- **Before a GPU run,** check `nvidia-smi`: other programs, such as Jupyter kernels, can hold GPU memory. Ask before stopping someone else's process.
+- **A new model or prompt:** smoke-run it first with `python experiments.py --limit 8 --models <spec> --prompts <name>`.
+- **The full grid** takes about 4 hours with Qwen3.5-2B on the GTX 1660 Ti. Pass `--out .rag-cache/experiments/<name>` to choose the output folder. `summary.csv` and `config.json` are rewritten after each configuration.
+- **After a full run,** update this file's Status and README "Results" together, from the run's `summary.csv`.
+- **OpenAI in the grid:** `experiments.py` refuses OpenAI models and retrievers without `--allow-openai`. Pass it only after the instructor has approved sending course text. An OpenAI model must have a price in `CHAT_PRICES` (`src/retriever/openai_api.py`).
+- **`config.toml` is shared.** For a one-off run, use flags or environment variables instead of editing it.
+
 - Run commands from the repo root. Root files run by path (`python rag.py`); packages run as modules (`python -m src.retriever`, `python -m utils.captions_to_json`). Running a package file by path breaks its imports.
 - `src/retriever` needs `requirements.txt`, and `--retrieval dense|hybrid` needs `requirements-dense.txt`. Without them, the tests that use models fail at import time.
 - The unit tests are offline and use only fictional data. Report them as mocked tests, not live model runs.
@@ -76,9 +96,8 @@ python -m streamlit run app.py --server.address 127.0.0.1
   - Still gitignored and never committed: `.env` (credentials), `*.db`, `.rag-cache/` and `data/index_cache/`. The last three are rebuildable caches and model artifacts.
   - Keep course data out of public places: no public forks, gists, issues or pastes.
 - Never print values from `.env`. Its keys are listed in the committed `.env.example`.
-  - `OPENAI_MODEL` selects the generation model for `ask --model` (bare flag), the website and the retrievers.
-  - `OPENAI_EMBEDDING_MODEL` selects the `dense-openai` embedder.
-  - `rag.load_env()` reads the file; real environment variables win. Read the model through `rag.default_model()` instead of hard-coding a model ID.
+  - `.env` holds secrets, plus optional overrides for one machine (`COURSE_RAG_DEVICE` / `COURSE_RAG_DTYPE`). Model IDs are in `config.toml` `[openai]`. `OPENAI_MODEL` / `OPENAI_EMBEDDING_MODEL` in the environment or `.env` still override it.
+  - `rag.load_env()` reads `.env`; then `rag.load_settings()` reads the settings file and exports its `[openai]` models for every variable still unset. Read the model through `rag.default_model()` instead of hard-coding a model ID.
 - Sending course text to OpenAI requires instructor approval. That covers `ask --model`, the website's OpenAI mode, and the `dense-openai` retriever, which embeds every chunk. The `multi-query` and `hyde` retrievers send only the question.
 - Homework and quiz material must not enter the answer index. Keep solution-like discussion threads out as well.
 - Preserve the CLI and chat answer routes `answer`, `hint`, and `abstain`. Answer citations should point to evidence retrieved from the selected corpus.
@@ -100,7 +119,7 @@ python -m streamlit run app.py --server.address 127.0.0.1
 - **BM25 must rank exactly like `rag.search()`.** `test_bm25_matches_rag_search` checks this.
 - **Prices:** OpenAI prices are in `src/retriever/openai_api.py`. Verify them before reporting costs.
 
-## Status (2026-12-03; check `git log` before relying on it)
+## Status (2026-12-06; check `git log` before relying on it)
 
 - **Data in the repo (`private-course/`):**
   - 10 slide decks plus `slides.jsonl`, which includes OCR for image-only pages.
@@ -140,16 +159,52 @@ python -m streamlit run app.py --server.address 127.0.0.1
     - OCR of slide images and synonym-aware retrieval would target these.
   - **Label boundary:** `test-logistics-team-size` is missed by `hybrid-rerank` because its top window ends 0.04 s before the labeled range, although it covers the start of the same discussion. The test split stays frozen; new labels should cover the whole discussion.
   - **Routing (local `ask()`):** hint 9 of 10 and abstain 10 of 10 across both splits. `answer` routing is 0.43–0.71 depending on the retriever, because the local `ask()` abstains unless one passage covers most of the question's keywords; it says little about retrieval.
+- **Experiment grid (2026-12-06):** `experiments.py` was smoke-run on the first 8 dev questions, all local on CPU with 16 logical cores, and no OpenAI. The runs used chunks `default` and `512`; retrievers `bm25`, `rag:hybrid` and `hybrid-rerank`; models `extractive` and `qwen` (Qwen2.5-0.5B-Instruct); prompts `concise`, `grounded` and `few-shot`. The full grid ran later; see "Full experiment grid" below.
+  - Chunk sizes on `semester.db` sources: `default` has 2,380 chunks (1,260 transcript, mean 127 words), `256` has 1,789 (676 transcript, mean 236), and `512` has 1,452 (340 transcript, mean 469). Slide chunks barely change: one per slide, mean 37 words.
+  - **Qwen2.5-0.5B leaves out the `[n]` markers in most answers.** With `concise`/`grounded`, 6 of 7 answer questions were rejected by citation validation (`invalid_outputs`). `few-shot` stopped it from answering the off-topic door-lock question but didn't add markers. A larger Qwen (`--models qwen:Qwen/Qwen2.5-1.5B-Instruct`) or a prompt change is the next thing to try.
+  - Qwen latency on CPU is about 8–11 s per answer (e2e p50), for about 700–950 input tokens. The extractive `ask()` takes 3–14 ms. `hybrid-rerank` takes 1.5 s, because `ask()` retrieves 50 candidates, so the cross-encoder scores 50 passages instead of `eval`'s 30.
+- **GPU (2026-12-06):** checked on an NVIDIA GTX 1660 Ti (6 GB, Turing) with `requirements-gpu.txt` (torch 2.15.0+cu132), using the first 8 dev questions with `bm25` and `hybrid-rerank`, `qwen` and `few-shot`. bge-small, the cross-encoder, MiniLM and Qwen all ran on `cuda`.
+  - Qwen2.5-0.5B: 195 ms/token on the CPU (answer p50 9.7 s), 37 ms/token on the GPU in float32 (1.9 s), and 61 ms/token in float16 (2.8 s). float32 on the GPU gave the CPU's answers in 16 of 16 cases, float16 in 15 of 16. So `dtype = "auto"` is float32 on GPUs without native bfloat16.
+  - `hybrid-rerank` retrieval (50 candidates) took 133 ms on the GPU vs. 1.4 s on the CPU, with the same top hits.
+  - Peak GPU memory was about 2 GB in float32, 1 GB in float16.
+- **Full experiment grid (2026-12-06, dev split, live models):** `python experiments.py --allow-openai` with the committed `config.toml`.
+  - Setup: chunks default/256/512 × `bm25`/`hybrid`/`hybrid-rerank` × `openai:gpt-5.4-mini-2026-03-17`/`qwen:Qwen/Qwen3.5-2B` (float16, GTX 1660 Ti) × `concise`/`grounded`/`few-shot`.
+  - 54 configurations, 0 errors, peak GPU 4.3 GB, $1.27 OpenAI cost. Results are in `.rag-cache/experiments/full-dev-gpu/` (not committed).
+  - **Where the results are shown:**
+    - README "Results" (top of the file) has the model × prompt table, the chunk size × retriever hit@5 table and the best configuration. When the grid is rerun, update it together with this section.
+    - The team report page, https://claude.ai/artifact/Mm6D9brAtsopjhaSr7FCgt, has every configuration: a results matrix (chunk size × retriever rows, model × prompt columns, a metric picker), charts by model, prompt and chunk size, routing errors, the most-missed questions and a filterable table. It's built from this run's `summary.csv` and `results.jsonl`, and teammates can open it only once its owner shares it. It contains course question IDs, so share it only within the team.
+  - Dev has 28 questions with evidence and 40 in all, so one question moves hit by 0.036 and route accuracy by 0.025. Most differences below are 1–3 questions. The test split hasn't been run.
+  - **Retrieval:** `hybrid-rerank` has the best context hit@5 (0.929 at default and 256). 256-word chunks raise BM25 and hybrid hit from 0.857 to 0.893, and BM25 recall from 0.560 to 0.633. 512 adds nothing over 256, and `hybrid-rerank` drops to 0.893 at 512. Longer transcript windows overlap labels more easily, so part of this gain is the metric.
+  - **Retrieval latency:** BM25 2–3 ms, hybrid about 30 ms. Rerank takes 133, 241 and 327 ms at default, 256 and 512, because longer passages cost the cross-encoder more.
+  - **Models (means over all configurations):**
+
+    | Model | Route accuracy | Citation precision | Reference F1 | Answer time, median |
+    |---|---|---|---|---|
+    | gpt-5.4-mini | 0.94 | 0.60 | 0.44 | about 1 s |
+    | Qwen3.5-2B | 0.86 | 0.58 | 0.34 | 13 s (7 s at default, up to 26 s at 512) |
+
+    - Qwen3.5-2B writes valid `[n]` citations: 15 invalid outputs in about 1,000 answers, unlike Qwen2.5-0.5B.
+    - Qwen's CPU time ≈ wall time: the bottleneck is transformers' fallback code for Qwen3.5's linear attention (no `flash-linear-attention` / `causal-conv1d` on Windows), not the GPU.
+    - gpt-5.4-mini's cost grows with chunk size: about $0.03 per 40 questions at default, $0.07 at 512.
+  - **Prompts:**
+    - `few-shot` has the best citation precision (0.61) and F1 (0.41), at concise's speed.
+    - `grounded` has the best route accuracy (0.92), but writes longer answers: about 50% slower and the lowest F1.
+    - `concise` has the worst route accuracy (0.875).
+  - **Routing errors:**
+    - Both models answer near-miss abstain questions, ones that sound like the course but the materials don't cover (Adam bias correction, Mamba, gradient clipping): gpt-5.4-mini 35 times, Qwen 111.
+    - Qwen also answers off-topic questions (quicksort, a capital city).
+    - `dev-hint-3` is missed in all 54 configurations: the rule-based hint has no pattern for "write the full code … so I can submit it" (see above).
+  - **Best-scoring configuration:** 256-word chunks with `hybrid-rerank` and gpt-5.4-mini, with `grounded` or `few-shot`: hit 0.929, route 0.975, about 1.1 s and $0.04 per 40 questions. A cheaper close second is 256 with `bm25` and gpt-5.4-mini with `few-shot`: hit 0.893, citation precision 0.67, 0.8 s.
 - **Two implementations to reconcile.** The team should pick one for the final system:
   - Dense and hybrid retrieval: `dense.py` (`--retrieval`) vs. `src/retriever` (`--retriever`).
   - Caption import: `rag.py ingest-captions` vs. `utils/captions_to_sources.py`.
-- **OpenAI answer generation:** checked live on the fictional examples only; real course text still needs approval.
+- **OpenAI answer generation:** checked live on the fictional examples, and on course text with `gpt-5.4-mini-2026-03-17` in the full experiment grid (instructor approval given for that run; confirm again before other models or uses).
   - Before the 2026-12-03 fix, 0 of 10 answers passed citation validation, because models left the `[n]` markers out of the text.
   - Now 10 of 10 pass. `validate_citations()` appends the missing markers and flags `citations_added`.
   - `gpt-4.1-mini` still omits the markers in most answers; `gpt-4o-mini` writes them itself.
   - The unit tests mock OpenAI, so they can't catch a prompt-following regression. Rerun a live check after changing the prompt.
 - **Open evaluation gaps:**
   - `--retrieval` runs log a formula for hops and zero cost.
-  - Route accuracy uses the local `ask()` only, so it doesn't check routes chosen by an OpenAI model.
+  - `rag.py eval`'s route accuracy uses the local `ask()` only. `experiments.py` scores the routes an answer model chooses; it has run on dev only, not the frozen test split.
   - Routing sees one question at a time, so a follow-up like "And what about question 4?" isn't recognized as a homework request (`expectedFailure` in `tests/test_routing.py`).
 - **Evaluation since implementation version 3:** transcript evidence matches by time overlap, so labels work on corpora with either locator format and any window size. Before this, the dev mixture-of-experts question scored hit@5 = 0.0 on the 60-second `utils/captions_to_sources.py` transcripts. `eval` also reports MRR, missed questions and route accuracy, and runs a warm-up query before timing.

@@ -2,9 +2,85 @@
 
 Ask questions about course slides and recordings. Answers cite a slide, page, or recording timestamp that you can expand to check the evidence.
 
+## Results
+
+Full experiment grid, 2026-12-06:
+- **Data:** the dev split of `private-course/eval.jsonl`, 40 questions, 28 of them with labeled evidence. Top-5 passages per answer.
+- **Grid:** 3 chunk sizes × 3 retrievers × 2 answer models × 3 prompts = 54 configurations, run with `python experiments.py --allow-openai` and the committed `config.toml`.
+- **Hardware:** Qwen ran in float16 on an NVIDIA GTX 1660 Ti.
+
+**Answer models and prompts.** Each row averages that model and prompt over all 9 combinations of chunk size and retriever. Both models read the same retrieved passages.
+
+| Model | Prompt | Route accuracy | Citation precision | Reference F1 | Answer time (median) | Cost per 40 questions |
+|---|---|---|---|---|---|---|
+| gpt-5.4-mini | `concise` | 94% | 59% | 0.45 | 1.0 s | $0.045 |
+| gpt-5.4-mini | `grounded` | 94% | 60% | 0.42 | 1.1 s | $0.050 |
+| gpt-5.4-mini | `few-shot` | **95%** | **61%** | **0.45** | **0.9 s** | $0.047 |
+| Qwen3.5-2B | `concise` | 81% | 57% | 0.37 | 10.9 s | $0 (local GPU) |
+| Qwen3.5-2B | `grounded` | 89% | 56% | 0.28 | 17.2 s | $0 (local GPU) |
+| Qwen3.5-2B | `few-shot` | 87% | 60% | 0.37 | 11.2 s | $0 (local GPU) |
+
+**Retrieval.** Context hit@5 is the share of questions with labeled evidence whose evidence is among the 5 passages given to the model. The median retrieval time is in brackets. Hit@5 is the same for every model and prompt.
+
+| Chunk size | `bm25` | `hybrid` | `hybrid-rerank` |
+|---|---|---|---|
+| default (180 words) | 86% (3 ms) | 86% (32 ms) | **93%** (133 ms) |
+| 256 words | 89% (2 ms) | 89% (33 ms) | **93%** (241 ms) |
+| 512 words | 89% (2 ms) | 89% (25 ms) | 89% (327 ms) |
+
+**Highest-scoring configuration:** 256-word chunks, `hybrid-rerank`, gpt-5.4-mini, `few-shot`. It routed 97.5% of questions correctly and had the evidence for 93% of them, at 1.1 s and $0.04 per 40 questions.
+
+- **Metrics:**
+  - *Route accuracy*: the model chose answer, hint or abstain as labeled.
+  - *Citation precision*: the share of cited passages that match the labeled evidence.
+  - *Reference F1*: a rough content-word overlap with the reference answer, not a judgment of correctness.
+- **Caveats:**
+  - These are dev-split numbers: the frozen test split hasn't been run.
+  - One question moves hit@5 by 3.6 points and route accuracy by 2.5, so most gaps here are 1–3 questions.
+  - Longer recording chunks overlap the labeled time ranges more easily, which flatters 256 and 512.
+- **Where both models fail:** they answer course-like questions the materials don't cover, where they should abstain. Qwen3.5-2B is slow here because transformers falls back to reference code for its linear attention on Windows.
+- **More detail:** the full analysis is under Status in [AGENTS.md](AGENTS.md), with per-configuration results in `.rag-cache/experiments/full-dev-gpu/summary.csv` on the machine that ran it. To rerun the grid, see Experiments below.
+
+## Command cheat sheet
+
+The commands added with `config.toml`, GPU support and `experiments.py`. Each section below has the details. Run from the repo root with the venv active.
+
+```powershell
+# Ask and search with the defaults in config.toml: semester.db, its corpus, retriever, answer model and prompt
+python rag.py ask "What is BM25?"
+python rag.py search "What is beam search?" --retriever hybrid-rerank
+python rag.py eval private-course/eval.jsonl --split dev
+
+# Pick the answer model and prompt for one question
+python rag.py ask "What is BM25?" --model qwen --prompt few-shot                      # Qwen2.5-0.5B-Instruct
+python rag.py ask "What is BM25?" --model qwen:Qwen/Qwen3.5-2B --prompt grounded      # any Hugging Face chat model
+python rag.py ask "What is BM25?" --model openai:gpt-5.4-mini-2026-03-17              # sends course text: needs approval
+
+# Device and settings file for one run (global flags go before the subcommand)
+python rag.py --device cpu ask "What is BM25?" --model qwen
+python rag.py --config my-settings.toml ask "What is BM25?"
+$env:COURSE_RAG_DEVICE = "cpu"; $env:COURSE_RAG_DTYPE = "auto"   # this terminal: no NVIDIA GPU
+
+# Build a corpus with another chunk size by hand (experiments.py does this for you)
+python rag.py ingest-captions private-course/captions_json --materials private-course/slides.jsonl `
+    --chunk-words 256 --overlap 32 --window-words 256 --window-seconds 165
+
+# GPU: CUDA PyTorch, then check it
+python -m pip install -r requirements-gpu.txt --force-reinstall --no-deps
+python -c "import torch; print(torch.cuda.is_available())"
+
+# Experiment grid
+python experiments.py --limit 8                  # smoke run of the grid in config.toml on 8 questions
+python experiments.py --models extractive qwen   # local only, no OpenAI
+python experiments.py --allow-openai             # the team's full grid (about 4 h on a GTX 1660 Ti, about $1.30)
+
+# Tests
+python -m unittest                               # 85 offline tests, 1 expected failure
+```
+
 ## Setup
 
-Use Python 3.10 or later with SQLite FTS5. From the project root in PowerShell:
+Use Python 3.12 or later with SQLite FTS5. From the project root in PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -20,24 +96,47 @@ python -m unittest -v
 | `requirements-dense.txt` | `rag.py --retrieval dense` or `hybrid` |
 | `requirements.txt` | `src/retriever` presets (`--retriever`) |
 | `requirements-qlora.txt` | The optional QLoRA experiment (see Answer modes) |
+| `requirements-gpu.txt` | Optional: PyTorch with CUDA, to run local models on an NVIDIA GPU (see GPU) |
 
-Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never commit it. It holds `OPENAI_API_KEY`, the model choices `OPENAI_MODEL` (answers and query rewriting, default `gpt-4.1-mini`) and `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`), and `PANOPTO_COOKIE` for downloading captions. `rag.py`, the website, and `src/retriever` read it automatically; real environment variables take precedence. Once the Hugging Face models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips an online update check that can slow model loading.
+**No NVIDIA GPU?** The committed `config.toml` sets `[hardware] device = "cuda"` and `dtype = "float16"` for the machine that ran the experiments. Without CUDA PyTorch, dense and hybrid retrieval, reranking and Qwen then stop with "can't use a GPU". BM25 and OpenAI aren't affected. Before running them, set `$env:COURSE_RAG_DEVICE = "cpu"` and `$env:COURSE_RAG_DTYPE = "auto"` in your terminal, or uncomment them in your `.env` (see `.env.example`). Environment variables beat the file, so the team's file doesn't need to change.
+
+Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never commit it. It holds secrets: `OPENAI_API_KEY`, and `PANOPTO_COOKIE` for downloading captions, plus optional overrides for your machine only, such as `COURSE_RAG_DEVICE`. Everything else is in `config.toml` (see Settings). `rag.py`, the website, and `src/retriever` read both automatically; real environment variables take precedence. Once the Hugging Face models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips an online update check that can slow model loading.
+
+## Settings
+
+[`config.toml`](config.toml), at the repo root, holds the settings that `rag.py`, `experiments.py`, `python -m src.retriever` and the website start from. It's committed, so the whole team shares one configuration. Edit it to change the defaults:
+
+| Section | Sets |
+|---|---|
+| `[corpus]` | database, caption folder, slide JSONL, `chunk_size` (`default`, or a word count such as `256` or `512`) |
+| `[retrieval]` | `retriever` (`bm25`, `hybrid`, `hybrid-rerank`, `rag:hybrid`, …) and `top_k` |
+| `[answer]` | `model` (`extractive`, `qwen`, `qwen:<Hugging Face ID>`, `openai`, `openai:<model ID>`) and `prompt` (`concise`, `grounded`, `few-shot`) |
+| `[openai]` | `chat_model` (answers, multi-query and HyDE) and `embedding_model` (`dense-openai`) |
+| `[hardware]` | `device` for local models (`auto`, `cpu`, `cuda`, `cuda:<n>`, `mps`), the answer model's `dtype`, and torch CPU `threads` (see GPU) |
+| `[experiments]` | the grid that `experiments.py` runs (see Experiments) |
+
+- **Precedence:** command-line flags, then environment variables (including `.env`), then the file, then the built-in defaults in `settings.py`. If your `.env` still has `OPENAI_MODEL` or `OPENAI_EMBEDDING_MODEL`, it overrides `[openai]`; delete those lines to use the file.
+- **No corpus ID needed:** `search`, `ask` and `eval` use the corpus that `[corpus]` describes, and build it on first use, so `python rag.py ask "What is BM25?"` is enough. `--corpus <id>` still picks a specific snapshot.
+- **Another file:** `--config <path>` (before the subcommand for `rag.py`), or `$env:COURSE_RAG_CONFIG = "<path>"` for every command including the website. `none` ignores the file.
+- **The website** preselects the file's collection, retriever, answer mode, prompt and top-k. They can still be changed in the sidebar.
+- A misspelled section or setting is an error, not silently ignored.
+- **Unit tests** ignore the file (`tests/__init__.py`) apart from one check that it's valid, so editing it never changes test results.
 
 ## Open the website
 
 From the project directory, run these commands in PowerShell:
 
 ```powershell
-python rag.py init
-$corpus = (python rag.py ingest examples/sources.jsonl | ConvertFrom-Json).corpus_id
-python rag.py search "What is BM25?" --corpus $corpus
-python rag.py ask "What is BM25?" --corpus $corpus
-python rag.py eval examples/eval.jsonl --corpus $corpus --split dev
-python rag.py eval examples/eval.jsonl --corpus $corpus --split test
+python rag.py --db demo.db init
+$corpus = (python rag.py --db demo.db ingest examples/sources.jsonl | ConvertFrom-Json).corpus_id
+python rag.py --db demo.db search "What is BM25?" --corpus $corpus
+python rag.py --db demo.db ask "What is BM25?" --corpus $corpus
+python rag.py --db demo.db eval examples/eval.jsonl --corpus $corpus --split dev
+python rag.py --db demo.db eval examples/eval.jsonl --corpus $corpus --split test
 python -m unittest -v
 ```
 
-The default database is `course.db`. To use a different database, place `--db other.db` before the subcommand. If you see `no such module: fts5`, use a Python installation with FTS5 enabled.
+The default database is `[corpus] db` in `config.toml` (`semester.db`). The demo uses its own `--db demo.db`, so the fictional sources stay out of the semester database. Place `--db` before the subcommand. If you see `no such module: fts5`, use a Python installation with FTS5 enabled.
 
 You can run `init` repeatedly. Ingestion derives a snapshot ID from source contents and chunking settings, reuses identical snapshots, and rolls back on failure. Each CLI invocation creates a temporary index for the selected snapshot. Evaluation timing starts once that index is ready.
 
@@ -58,7 +157,7 @@ $corpus = (python rag.py --db semester.db ingest-captions private-course/caption
 python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
 ```
 
-Pass `--db semester.db` to every command that uses this corpus. If you have another local course source file, ingest it and try the three routes:
+With the committed `config.toml`, `--db semester.db` and `--corpus` are the defaults, so `python rag.py eval private-course/eval.jsonl --split dev` does the same. If you have another local course source file, ingest it and try the three routes:
 
 ```powershell
 $corpus = (python rag.py ingest .\course_sources.jsonl | ConvertFrom-Json).corpus_id
@@ -69,7 +168,7 @@ python rag.py ask "What is the code for the classroom door lock?" --corpus $corp
 
 `ask` returns JSON with `route`, `answer`, and `citations`. By default, it retrieves candidates locally with BM25, deduplicates passages, and uses keyword coverage to select an excerpt and cite its source. Explicit requests for assignment or quiz solutions receive a `hint`. Questions with insufficient evidence receive `abstain`. Keyword matching is primarily geared toward English. Assessment routing is rule-based and still needs evaluation on paraphrases and follow-up questions.
 
-Set `OPENAI_API_KEY` in `.env` and add `--model` to generate a response. A bare `--model` uses `OPENAI_MODEL` from `.env`; `--model <id>` picks a model that supports JSON mode for one run:
+Set `OPENAI_API_KEY` in `.env` and add `--model` to generate a response. A bare `--model` uses `[openai] chat_model` from `config.toml`; `--model <id>` picks a model that supports JSON mode for one run. `--model qwen` answers with the local model instead, using `--prompt` (default `[answer] prompt`). `[answer] model` in the file sets the default for every `ask`:
 
 ```powershell
 python rag.py ask "Does in-context learning require weight updates?" --corpus $corpus --model
@@ -122,12 +221,12 @@ One untimed warm-up query runs before timing starts. Local BM25 calls have zero 
 There are three checks, all offline:
 
 ```powershell
-python -m unittest -v          # 61 unit tests on fictional data (1 expected failure)
+python -m unittest -v          # 85 unit tests on fictional data (1 expected failure)
 python -m utils.check_eval     # eval.jsonl labels against the slides and captions
 python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
 ```
 
-- **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, the caption tools, the eval metrics, the label checker and the retriever plug-ins. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
+- **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, the caption tools, the eval metrics, the label checker, the retriever plug-ins, the experiment grid with its prompts (`tests/test_experiments.py`), and the settings file and device choice (`tests/test_settings.py`, with a stand-in for torch, so real GPU problems aren't caught). Run one file with `python -m unittest tests.test_experiments`. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
   - `test_follow_up_without_context` is an expected failure: `ask()` sees one question at a time, so a follow-up such as "And what about question 4?" isn't recognized as a homework request.
 - **The label check** confirms that every evidence location in `eval.jsonl` exists, and prints coverage and the test split's fingerprint. See `private-course/EVAL-GUIDE.md` before adding questions.
 - **The retrieval eval** scores real course questions (see Data format). Add `--retrieval` or `--retriever` to compare retrievers on the same corpus, split and top-k.
@@ -137,7 +236,14 @@ python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus -
 
 ## Answer modes
 
-**Local evidence** shows a short cited excerpt or a course definition. **OpenAI** is available when `OPENAI_API_KEY` is set before launch. Enable it for materials approved for sharing with the model provider.
+The website's sidebar has four answer modes. `config.toml` `[answer]` picks the default.
+
+- **Local evidence** (`model = "extractive"`) shows a short cited excerpt or a course definition. No model runs.
+- **Local model (Qwen)** (`model = "qwen"` or `"qwen:<Hugging Face ID>"`) writes the answer with a local chat model on `[hardware] device`. The sidebar shows the device, the model ID can be edited, and **Prompt** picks `concise`, `grounded` or `few-shot` (see Experiments). The model is downloaded to `.rag-cache/models/` on first use: about 1 GB for Qwen2.5-0.5B, 4.5 GB for Qwen3.5-2B.
+- **OpenAI** (`model = "openai"`) is available when `OPENAI_API_KEY` is set before launch. Enable it for materials approved for sharing with the model provider.
+- **Local QLoRA model** is described below.
+
+On the command line, `rag.py ask --model` and `--prompt` choose the same modes (see Command cheat sheet).
 
 **Local QLoRA model** is an optional generator experiment. With CUDA-enabled PyTorch, install `requirements-qlora.txt`, download the pinned Qwen model, and train the adapter:
 
@@ -189,3 +295,77 @@ The pipeline commands accept them too: add `--retriever <preset or spec.json>` t
 - Dense chunk embeddings are cached in `data/index_cache/`. Delete it to measure real indexing time and cost.
 - OpenAI prices live in `src/retriever/openai_api.py`. Check them before reporting costs. The OpenAI presets send course text to OpenAI.
 - Caption tools in `utils/` run as modules from the project root: `python -m utils.captions_crawler` downloads Panopto captions, `python -m utils.captions_to_json` converts them, and `python -m utils.captions_to_sources` writes transcript source JSONL with 60-second windows (`--window` changes the length).
+
+## GPU
+
+Local models (the bge-small and MiniLM embedders, the cross-encoder reranker, Qwen and the QLoRA tutor) run on an NVIDIA GPU when PyTorch has CUDA. BM25 and OpenAI aren't affected.
+
+```powershell
+nvidia-smi                                   # shows the GPU and driver version
+.venv\Scripts\python.exe -m pip install -r requirements-gpu.txt --force-reinstall --no-deps
+.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+- `[hardware] device = "auto"` in `config.toml` (the default) then uses the GPU, else Apple MPS, else the CPU.
+- `device = "cpu"` or `"cuda"` forces one. `cuda` without a CUDA build of PyTorch is an error instead of a silent CPU fallback, so timings never mix devices.
+- `--device` on `rag.py` (before the subcommand) and `experiments.py` overrides it for one run.
+- `dtype = "auto"` loads the answer model in bfloat16 on GPUs that have it natively (RTX 30xx and newer), and in float32 everywhere else.
+- `dtype = "float16"` halves the memory. Use it for a model float32 can't fit: Qwen2.5-0.5B peaks at about 2 GB in float32, but 1.5B needs about 6.5 GB, so a 6 GB GPU needs float16.
+- The website shows the device under "Local model (Qwen)".
+- `experiments.py` records the GPU name, CUDA version and dtype in `config.json`, and peak GPU memory per configuration (`gpu_peak_mb`) in `summary.csv`.
+- On a GPU, CPU time (`*_cpu_ms`) measures only the host's work. Compare wall-clock latency across devices.
+- Dense embeddings cached in `data/index_cache/` and `.rag-cache/` are reused across devices.
+
+## Experiments: chunk size, retriever, model and prompt
+
+`experiments.py` evaluates the whole pipeline, not just retrieval. Its defaults come from `[experiments]` in `config.toml` (plus `[corpus]` and `top_k`), so `python experiments.py` runs the team's grid, and the flags below change one run. Every combination of chunk size, retriever, answer model and prompt answers each question of a split through `rag.ask()`, the function the CLI and the website use. It needs `requirements.txt`, plus `requirements-dense.txt` for the `rag:*` retrievers.
+
+```powershell
+# Retrieval and the extractive answer only: fast, local, free
+python experiments.py --split dev --chunks default 256 512 --retrievers bm25 hybrid hybrid-rerank
+
+# Add the local Qwen model with three prompts (downloads Qwen2.5-0.5B-Instruct, about 1 GB, on first use)
+python experiments.py --split dev --chunks default 256 512 --retrievers bm25 hybrid-rerank `
+    --models extractive qwen --prompts concise grounded few-shot
+
+# Smoke run: the first 8 dev questions
+python experiments.py --split dev --limit 8 --retrievers bm25 --models extractive qwen
+
+# The team grid in config.toml, as run for Results (OpenAI needs the instructor's approval)
+python experiments.py --allow-openai --out .rag-cache/experiments/full-dev-gpu
+```
+
+**Choosing models.** List them in `[experiments] models` or `--models`:
+- **Local:** `qwen:<Hugging Face ID>` loads a chat model through transformers. Only Qwen models have been tried; other models with a chat template should work. It must fit in GPU memory at the chosen dtype. On a 6 GB GPU, Qwen3.5-2B in float16 peaked at 4.3 GB. Qwen3.5-35B-A3B needs about 67 GB and doesn't fit.
+- **OpenAI:** `openai:<model ID>`, e.g. `openai:gpt-5.4-mini-2026-03-17`. Prefer a dated ID so reruns use the same model, and add its price to `CHAT_PRICES` in `src/retriever/openai_api.py`, or the run stops with "No known price".
+
+**Running the full grid:**
+- It takes about 4 hours on a GTX 1660 Ti, almost all of it Qwen3.5-2B (about 13 s per answer). On Windows, transformers runs Qwen3.5's linear attention with slow reference code because `flash-linear-attention` and `causal-conv1d` aren't available. The "falling back to its reference PyTorch implementation" warnings in the log are this, not an error.
+- Each configuration prints one progress line, and `summary.csv` and `config.json` in `--out` are rewritten after each one, so partial results survive an interrupted run. A model that runs out of GPU memory on a question is recorded as an `error` for that question, and the run continues.
+- Check `nvidia-smi` first: other programs, such as open Jupyter kernels, can hold GPU memory.
+- Start with `--limit 8` to check a new model or prompt before a long run.
+
+| Option | Values |
+|---|---|
+| `--chunks` | `default` (the semester corpus: 180-word chunks, 30 overlap, transcript windows of at most 140 words / 90 s) or a size in words such as `256 512`: N-word chunks with N/8 overlap and transcript windows of N words / 90·N/140 s. Each size is ingested into `--db` once (default `semester.db`) and reused. |
+| `--retrievers` | `src/retriever` presets (`bm25`, `dense-local`, `hybrid`, `hybrid-rerank`, `multi-query`, `hyde`, `dense-openai`), a JSON spec file, or `rag:bm25`, `rag:dense`, `rag:hybrid` for `rag.py --retrieval` |
+| `--models` | `extractive` (the local `ask()` with no model), `qwen` (Qwen2.5-0.5B-Instruct on `[hardware] device`), `qwen:<Hugging Face ID>` (e.g. `qwen:Qwen/Qwen2.5-1.5B-Instruct`), `openai` (`[openai] chat_model`), `openai:<model ID>` |
+| `--prompts` | `concise`, `grounded`, `few-shot`, defined in `generation.py`. All share one reply contract, an answer with `[n]` markers or exactly `INSUFFICIENT`, so each prompt runs unchanged on every model. `extractive` ignores prompts. |
+| `--split`, `--limit`, `--top-k` | eval split, first N questions only, passages given to the model (default 5) |
+| `--threads` | torch CPU threads, fixed for every configuration (default `[hardware] threads`, 4) |
+| `--device`, `--dtype` | where local models run and the answer model's weights (default `[hardware]`; see GPU) |
+| `--allow-openai` | required for any OpenAI model or retriever. Answer models and `dense-openai` send course text, which needs the instructor's approval. Command line only: the settings file can't grant it. |
+
+**What it measures per question** (`results.jsonl`) and per configuration (`summary.csv`):
+
+- **Latency:** `retrieval_ms`, `generation_ms` and end-to-end `e2e_ms` (wall clock, p50/p95), over the questions that reached retrieval. Hint requests return before retrieval.
+- **Computation time:** `*_cpu_ms`, process CPU time summed over all threads, so it can exceed wall time. Windows counts it in 15.6 ms steps. Also one-time setup: `corpus_ms`, `index_ms` (embedding the corpus) and `model_load_ms`.
+- **Search hops:** retrieval calls against an index per question, as the retriever reports them: 1 for BM25 or dense, 2 for hybrid, 1 + n for multi-query.
+- **LLM use:** calls, input/output tokens and `cost_usd` (OpenAI prices in `src/retriever/openai_api.py`; local models cost 0).
+- **Quality:** `context_hit/recall/mrr_at_k`, scored on the passages actually given to the model; `route_accuracy`; `answer_rate`; `invalid_outputs` (answers whose citations fail validation); `citation_precision` (cited passages that match labeled evidence); and `reference_f1`, a rough content-word overlap with the reference answer.
+
+Retrieval runs once per chunk size, retriever and question, and every model and prompt reads the same passages. A local model is loaded and warmed up before timing, and each retriever gets one untimed query. Results go to `.rag-cache/experiments/<time>/` (gitignored) with `config.json`, which holds the settings file's text, every spec, prompt, corpus ID and the machine details.
+
+Comparing chunk sizes:
+- Recording evidence matches by time overlap, so longer transcript windows overlap labels more easily. Read context recall alongside `chunk_words_mean`.
+- The dense embedders read at most 256 (MiniLM, `rag:*`) or 512 (bge-small) tokens, so 512-word chunks are truncated for dense search.

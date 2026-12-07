@@ -1,0 +1,8 @@
+# Optional: PyTorch with CUDA, so local models run on an NVIDIA GPU ([hardware] device in config.toml).
+# Install after the other requirements; it replaces the CPU-only torch they pull in:
+#   .venv\Scripts\python.exe -m pip install -r requirements-gpu.txt --force-reinstall --no-deps
+# cu132 = CUDA 13.2, which needs an NVIDIA driver from 2026 or later (nvidia-smi shows the version).
+# The wheel bundles the CUDA runtime; no separate CUDA toolkit install is needed.
+# For another torch version or CUDA release, see https://pytorch.org/get-started/locally/
+--index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0

@@ -15,6 +15,9 @@ when loaded, so BM25-only use doesn't import torch.
 from __future__ import annotations
 
 import os
+from pathlib import Path
+import re
+import threading
 from typing import Any
 
 import numpy as np
@@ -35,6 +38,14 @@ EMBEDDING_PREFIXES = {
 
 
 _LOADED_MODELS: dict[tuple, Any] = {}
+
+
+def _device(device: str | None) -> str:
+    """A component's device: its spec's `device`, else [hardware] device in config.toml
+    (exported as COURSE_RAG_DEVICE), else auto (CUDA when available)."""
+    from settings import torch_device  # the project root's settings.py
+
+    return torch_device(device)
 
 
 def _shared_model(kind: str, name: str, device: str | None, factory):
@@ -70,8 +81,9 @@ class LocalEmbedder:
         if self._model is None:
             from sentence_transformers import SentenceTransformer
 
-            self._model = _shared_model("embedder", self.model, self.device,
-                                        lambda: SentenceTransformer(self.model, device=self.device))
+            device = _device(self.device)
+            self._model = _shared_model("embedder", self.model, device,
+                                        lambda: SentenceTransformer(self.model, device=device))
         return self._model
 
     def _encode(self, texts: list[str]) -> np.ndarray:
@@ -151,9 +163,10 @@ class CrossEncoderReranker:
         if self._model is None:
             from sentence_transformers import CrossEncoder
 
+            device = _device(self.device)
             self._model = _shared_model(
-                "cross_encoder", f"{self.model}@{self.max_length}", self.device,
-                lambda: CrossEncoder(self.model, max_length=self.max_length, device=self.device))
+                "cross_encoder", f"{self.model}@{self.max_length}", device,
+                lambda: CrossEncoder(self.model, max_length=self.max_length, device=device))
         return self._model
 
     def score(self, query: str, texts: list[str]) -> tuple[list[float], Usage]:
@@ -165,6 +178,79 @@ class CrossEncoderReranker:
 
     def spec(self) -> dict[str, Any]:
         return {"type": "cross_encoder", "model": self.model, "max_length": self.max_length}
+
+
+# The default local chat model, pinned like local_tutor.py's base model and cached in
+# the same folder, so the website's QLoRA mode and this component share one download.
+QWEN_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+QWEN_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
+MODEL_CACHE = Path(__file__).resolve().parents[2] / ".rag-cache" / "models"
+
+
+@LLMS.register("local")
+class LocalChat:
+    """A Hugging Face chat model (default Qwen2.5-0.5B-Instruct) run on this machine with
+    transformers. Free, and no data leaves the machine. Greedy decoding, so answers repeat
+    exactly. json_mode is ignored: small local models don't support constrained JSON."""
+
+    def __init__(self, model: str = QWEN_MODEL, revision: str | None = None, max_new_tokens: int = 192,
+                 device: str | None = None):
+        self.model = model
+        self.revision = revision or (QWEN_REVISION if model == QWEN_MODEL else None)
+        self.max_new_tokens = max_new_tokens
+        self.device = device
+        self._model = None
+
+    def load(self):
+        """Download the model on first use, then load it once per process."""
+        if self._model is None:
+            device = _device(self.device)
+            self._model = _shared_model("llm", f"{self.model}@{self.revision}", device,
+                                        lambda: self._load(device))
+        return self._model
+
+    def _load(self, device: str):
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        from settings import torch_dtype  # the project root's settings.py
+
+        options = {"repo_id": self.model, "revision": self.revision, "cache_dir": MODEL_CACHE,
+                   "allow_patterns": ["*.json", "*.safetensors", "*.txt", "*.model"]}
+        try:
+            path = snapshot_download(**options, local_files_only=True)
+        except Exception:  # not cached yet (the exception type varies between hub versions)
+            path = snapshot_download(**options)
+        tokenizer = AutoTokenizer.from_pretrained(path)
+        model = AutoModelForCausalLM.from_pretrained(path, use_safetensors=True,
+                                                     dtype=torch_dtype(device)).to(device)
+        model.generation_config.update(do_sample=False, temperature=None, top_p=None, top_k=None)
+        # One lock per loaded model: the website may call it from several sessions at once.
+        return tokenizer, model.eval(), threading.Lock()
+
+    def complete(self, system: str, user: str, json_mode: bool = False) -> tuple[str, Usage]:
+        import torch
+
+        tokenizer, model, lock = self.load()
+        # enable_thinking=False: Qwen3 and newer otherwise write a <think> block first, which
+        # would use up max_new_tokens; chat templates without the switch ignore it.
+        prompt = tokenizer.apply_chat_template(
+            [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+        with lock, torch.inference_mode():
+            output = model.generate(**inputs, max_new_tokens=self.max_new_tokens)
+        new_tokens = output[0, inputs["input_ids"].shape[1]:]
+        text = tokenizer.decode(new_tokens, skip_special_tokens=True)
+        text = re.sub(r"^\s*<think>.*?</think>", "", text, flags=re.S).strip()  # an empty think block
+        return text, Usage(llm_calls=1, llm_input_tokens=int(inputs["input_ids"].shape[1]),
+                           llm_output_tokens=int(new_tokens.shape[0]))
+
+    def spec(self) -> dict[str, Any]:
+        spec = {"type": "local", "model": self.model, "max_new_tokens": self.max_new_tokens}
+        if self.revision:
+            spec["revision"] = self.revision
+        return spec
 
 
 @LLMS.register("openai")

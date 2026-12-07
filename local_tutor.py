@@ -46,18 +46,21 @@ class LocalTutor:
         self.torch = torch
         self.lock = Lock()
         torch.set_num_threads(min(torch.get_num_threads(), 6))
+        from settings import torch_device, torch_dtype
+
+        self.device = torch_device()  # [hardware] device and dtype in config.toml
         self.tokenizer, self.model = load_base(cache)
         if adapter:
             from peft import PeftModel
 
             self.model = PeftModel.from_pretrained(self.model, Path(adapter))
-        self.model.eval()
+        self.model.to(self.device, dtype=torch_dtype(self.device)).eval()
 
     def __call__(self, question, sources):
         prompt = self.tokenizer.apply_chat_template(
             prompt_messages(question, sources), tokenize=False, add_generation_prompt=True,
         )
-        tokens = self.tokenizer(prompt, return_tensors="pt")
+        tokens = self.tokenizer(prompt, return_tensors="pt").to(self.device)
         with self.lock, self.torch.inference_mode():
             output = self.model.generate(**tokens, max_new_tokens=100, do_sample=False)
         answer = self.tokenizer.decode(output[0, tokens.input_ids.shape[1]:],

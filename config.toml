@@ -1,0 +1,53 @@
+# Course RAG settings, shared by rag.py, experiments.py, python -m src.retriever and the website.
+# Command-line flags and environment variables override these values. Secrets
+# (OPENAI_API_KEY, PANOPTO_COOKIE) belong in .env, never here: this file is committed.
+# Relative paths are relative to this file's folder. Use another file with --config <path>
+# or COURSE_RAG_CONFIG=<path>.
+
+[corpus]
+db = "semester.db"
+captions = "private-course/captions_json"   # "" for no recordings
+materials = ["private-course/slides.jsonl"]
+# Chunk length in words. "default" = 180-word chunks with 30 overlap and transcript windows
+# of at most 140 words / 90 s (corpus 3ec39f41...). A number N = N-word chunks, N/8 overlap,
+# and transcript windows of N words. A new size is built into `db` on first use.
+chunk_size = "default"
+
+[retrieval]
+# bm25 | dense-local | hybrid | hybrid-rerank (src/retriever presets, need requirements.txt)
+# rag:dense | rag:hybrid (MiniLM in dense.py, need requirements-dense.txt)
+# multi-query | hyde | dense-openai (OpenAI API), or a path to a JSON retriever spec
+retriever = "bm25"
+top_k = 5                      # passages given to the answer step
+
+[answer]
+# extractive: a cited excerpt, no model
+# qwen | qwen:<Hugging Face ID>: a local model, e.g. qwen:Qwen/Qwen2.5-1.5B-Instruct
+# openai | openai:<model ID>: sends course text to OpenAI, which needs instructor approval
+model = "extractive"
+prompt = "concise"             # concise | grounded | few-shot (generation.py). OpenAI uses its own prompt.
+
+[openai]
+chat_model = "gpt-4.1-mini"                    # model = "openai", and multi-query / hyde
+embedding_model = "text-embedding-3-small"     # dense-openai
+
+[hardware]
+# Where local models run: the embedders, the reranker, Qwen and dense.py's MiniLM.
+# auto = an NVIDIA GPU (CUDA) when PyTorch can use one, else Apple MPS, else the CPU.
+# cpu | cuda | cuda:<n> | mps force a device; cuda without a CUDA build of PyTorch is an error.
+device = "auto"
+# Weights of the local answer model. auto = bfloat16 on GPUs that have it natively (RTX 30xx
+# and newer), else float32. float16 halves the memory, e.g. to fit Qwen2.5-1.5B on a 6 GB GPU,
+# but on a GTX 1660 Ti it was 1.6x slower than float32.
+dtype = "float16"              # Qwen3.5-2B needs float16 to fit in 6 GB (3.6 GB peak)
+threads = 4                    # torch CPU threads; experiments.py keeps it fixed across configurations
+
+[experiments]
+# The grid experiments.py runs: every chunk size x retriever x model x prompt.
+eval = "private-course/eval.jsonl"
+split = "dev"                  # tune on dev; run test once per configuration for final numbers
+limit = 0                      # first N questions only; 0 = all
+chunks = ["default", 256, 512]
+retrievers = ["bm25", "hybrid", "hybrid-rerank"]
+models = ["openai:gpt-5.4-mini-2026-03-17", "qwen:Qwen/Qwen3.5-2B"]   # 35B-A3B (67 GB) does not fit a 6 GB GPU
+prompts = ["concise", "grounded", "few-shot"]

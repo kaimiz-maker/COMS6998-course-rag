@@ -1,6 +1,7 @@
 """Local course corpus and reproducible keyword retrieval baseline."""
 import argparse
 from contextlib import closing
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -8,12 +9,14 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 from statistics import median, quantiles
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from dense import DenseIndex, MODEL_ID, REVISION, RRF_CONSTANT, RRF_DEPTH, reciprocal_rank_fusion
+import settings as project_settings
 
 
 QUESTION_WORDS = set(
@@ -41,7 +44,16 @@ def read_jsonl(path):
             if line.strip()]
 
 
-def caption_sources(directory):
+CAPTION_WINDOW_WORDS = 140
+CAPTION_WINDOW_SECONDS = 90
+
+
+def caption_sources(directory, window_words=CAPTION_WINDOW_WORDS, window_seconds=CAPTION_WINDOW_SECONDS):
+    """Group caption cues into transcript segments of at most window_words words and
+    window_seconds seconds; a pause over 20 seconds also starts a new segment.
+    ingest() then splits segments into chunks, so a chunk is never longer than its window."""
+    if window_words < 1 or window_seconds <= 0:
+        raise ValueError("Caption windows need positive word and second limits")
     for path in sorted(directory.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         segments = []
@@ -62,7 +74,8 @@ def caption_sources(directory):
             if not body:
                 continue
             count = len(body.split())
-            if window and (words + count > 140 or cue_end - start > 90 or cue_start - end > 20):
+            if window and (words + count > window_words or cue_end - start > window_seconds
+                           or cue_start - end > 20):
                 segments.append({"locator": f"{first_stamp}–{last_stamp}", "text": " ".join(window)})
                 window = []
                 words = 0
@@ -82,7 +95,8 @@ def caption_sources(directory):
         }
 
 
-def ingest(db, records, size, overlap):
+def snapshot_id(records, size, overlap):
+    """The snapshot ID ingest() gives these sources and chunk settings, without writing."""
     if not 0 <= overlap < size:
         raise ValueError("Require 0 <= overlap < chunk size")
     ordered = sorted(records, key=lambda record: record["source_key"])
@@ -90,7 +104,12 @@ def ingest(db, records, size, overlap):
         raise ValueError("No sources supplied")
     if len({source["source_key"] for source in ordered}) != len(ordered):
         raise ValueError("Duplicate source key")
-    corpus_id = hashlib.sha256(stable_json([1, size, overlap, ordered]).encode()).hexdigest()
+    return hashlib.sha256(stable_json([1, size, overlap, ordered]).encode()).hexdigest()
+
+
+def ingest(db, records, size, overlap):
+    corpus_id = snapshot_id(records, size, overlap)
+    ordered = sorted(records, key=lambda record: record["source_key"])
     with db:
         created = db.execute(
             "INSERT INTO corpora VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
@@ -119,6 +138,47 @@ def ingest(db, records, size, overlap):
             if not ordinal:
                 raise ValueError(f"Empty source: {source['source_key']}")
     return corpus_id
+
+
+@dataclass(frozen=True)
+class Chunking:
+    name: str
+    chunk_words: int
+    overlap: int
+    window_words: int  # longest transcript segment, in words
+    window_seconds: float  # and in seconds
+
+
+def chunking(name):
+    """default: the semester corpus (180-word chunks, 30 overlap, transcript windows of at most
+    140 words and 90 s). N: N-word chunks with N/8 overlap, and transcript windows of N words
+    and 90*N/140 s, so recordings get longer chunks too. Slides stay one segment per slide, so
+    their locators keep matching the labels; only slides longer than N words change."""
+    name = str(name)
+    if name == "default":
+        return Chunking(name, 180, 30, CAPTION_WINDOW_WORDS, CAPTION_WINDOW_SECONDS)
+    if not name.isdigit() or int(name) < 8:
+        raise ValueError(f"Chunk size must be 'default' or a word count of at least 8, not {name!r}")
+    size = int(name)
+    return Chunking(name, size, size // 8, size, round(CAPTION_WINDOW_SECONDS * size / CAPTION_WINDOW_WORDS))
+
+
+def corpus_records(captions, materials, chunks):
+    """Source records from a caption directory (or None) and prepared JSONL files."""
+    if captions and not Path(captions).is_dir():
+        raise ValueError(f"Caption directory does not exist: {captions}")
+    records = list(caption_sources(Path(captions), chunks.window_words, chunks.window_seconds))         if captions else []
+    for path in materials:
+        records.extend(read_jsonl(Path(path)))
+    return records
+
+
+def resolve_corpus(db, corpus_settings):
+    """The corpus that [corpus] in config.toml describes, ingested on first use."""
+    chunks = chunking(corpus_settings["chunk_size"])
+    records = corpus_records(corpus_settings["captions"], corpus_settings["materials"], chunks)
+    db.executescript(Path(__file__).resolve().with_name("schema.sql").read_text(encoding="utf-8"))
+    return ingest(db, records, chunks.chunk_words, chunks.overlap)
 
 
 def prepare_search(db, corpus_id):
@@ -226,8 +286,17 @@ def load_env(path=Path(__file__).resolve().with_name(".env")):
             os.environ.setdefault(key, value.strip().strip("\"'"))
 
 
+def load_settings(path=None):
+    """config.toml (see settings.py). Its [openai] models become the defaults for every
+    OpenAI component; call load_env() first so .env and real environment variables win."""
+    loaded = project_settings.load(path)
+    project_settings.export(loaded)
+    return loaded
+
+
 def default_model():
-    """Generation model: OPENAI_MODEL from the environment or .env, else DEFAULT_OPENAI_MODEL."""
+    """Generation model: OPENAI_MODEL from the environment or .env, then [openai] chat_model
+    in config.toml (after load_settings()), else DEFAULT_OPENAI_MODEL."""
     return os.environ.get("OPENAI_MODEL", "").strip() or DEFAULT_OPENAI_MODEL
 
 
@@ -303,6 +372,21 @@ def validate_citations(result, source_count):
     return answer.rstrip() + " " + "".join(f"[{n}]" for n in cited), cited, True
 
 
+def select_sources(question, hits, top_k):
+    """The passages ask() answers from: definitions first, duplicates removed, top_k kept,
+    numbered from 1 as the model cites them."""
+    sources = []
+    seen = set()
+    for hit in select_evidence(question, hits):
+        normalized = " ".join(hit["body"].casefold().split())
+        if normalized not in seen:
+            seen.add(normalized)
+            sources.append({"id": len(sources) + 1, **hit})
+            if len(sources) == top_k:
+                break
+    return sources
+
+
 def ask(db, question, top_k, model=None, retrieve=None, generator=None):
     if not question.strip():
         raise ValueError("Question must not be blank")
@@ -313,8 +397,6 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
     if ASSESSMENT.search(question) and SOLUTION_REQUEST.search(question):
         return {"route": "hint", "answer": hint, "citations": []}
 
-    sources = []
-    seen = set()
     keywords = " ".join(word for word in re.findall(r"[^\W_]+", question.casefold())
                         if word not in QUESTION_WORDS)
     query = question
@@ -324,13 +406,7 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
         query = "What is a text token? BPE tokenizer vocabulary token IDs."
     depth = max(50, 3 * top_k)
     hits = search(db, keywords, depth) if retrieve is None else retrieve(query, depth)
-    for hit in select_evidence(question, hits):
-        normalized = " ".join(hit["body"].casefold().split())
-        if normalized not in seen:
-            seen.add(normalized)
-            sources.append({"id": len(sources) + 1, **hit})
-            if len(sources) == top_k:
-                break
+    sources = select_sources(question, hits, top_k)
     if not sources:
         return {"route": "abstain", "answer": abstain, "citations": []}
 
@@ -526,9 +602,49 @@ def prepare_retrieval(db, corpus, mode, cache_dir, dense_index=None):
     return retrieve
 
 
+# Retriever names in config.toml that rag.py runs itself; other names are src/retriever
+# presets or spec files. (`--retriever bm25` on the command line still means src/retriever.)
+BUILT_IN_RETRIEVAL = {"bm25": "bm25", "rag:bm25": "bm25", "rag:dense": "dense", "rag:hybrid": "hybrid"}
+
+
+def answer_setup(name, prompt):
+    """An [answer] model name -> (OpenAI model ID, local generator); both None for the
+    extractive answer. Names: extractive | qwen[:<HF ID>] | openai[:<model ID>] | <OpenAI ID>."""
+    kind, _, model_id = name.partition(":")
+    if kind in ("", "extractive"):
+        return None, None
+    if kind == "openai":
+        return model_id or default_model(), None
+    if kind == "qwen":
+        from generation import Generator, model_spec  # needs requirements.txt
+
+        generator = Generator(model_spec(name), prompt)
+        generator.load()
+        return None, generator
+    return name, None  # a bare OpenAI model ID, as in `ask --model gpt-4o-mini`
+
+
 def main():
+    # Read --config first: the settings file supplies the defaults of the other options.
+    early = argparse.ArgumentParser(add_help=False)
+    early.add_argument("--config")
+    early.add_argument("--device")
+    known, _ = early.parse_known_args()
+    if known.config:
+        os.environ["COURSE_RAG_CONFIG"] = known.config
+    if known.device:
+        os.environ["COURSE_RAG_DEVICE"] = known.device  # beats [hardware] device
+    load_env()
+    try:
+        config = load_settings()
+    except ValueError as exc:
+        raise SystemExit(f"Error: {exc}") from exc
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=Path("course.db"))
+    parser.add_argument("--config", help="settings file (default config.toml)")
+    parser.add_argument("--device", help="local models' device: auto, cpu, cuda, cuda:<n> or mps "
+                                         f"(default [hardware] device = {config['hardware']['device']})")
+    parser.add_argument("--db", type=Path, default=Path(config["corpus"]["db"]))
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
     load = commands.add_parser("ingest")
@@ -539,26 +655,38 @@ def main():
     captions.add_argument("directory", type=Path)
     captions.add_argument("--materials", action="append", default=[], type=Path,
                           help="Add prepared source JSONL to the same corpus (repeatable)")
+    captions.add_argument("--chunk-words", type=int, default=180)
+    captions.add_argument("--overlap", type=int, default=30)
+    captions.add_argument("--window-words", type=int, default=CAPTION_WINDOW_WORDS,
+                          help="most words in one transcript segment; raise it with --chunk-words, "
+                               "or transcript chunks stay this short")
+    captions.add_argument("--window-seconds", type=float, default=CAPTION_WINDOW_SECONDS,
+                          help="longest transcript segment in seconds")
     lookup = commands.add_parser("search")
     lookup.add_argument("question")
     question = commands.add_parser("ask")
     question.add_argument("question")
-    question.add_argument("--model", nargs="?", const="", metavar="MODEL",
-                          help="generate the answer with OpenAI; without a value, use OPENAI_MODEL "
-                               f"from .env (default {DEFAULT_OPENAI_MODEL})")
+    question.add_argument("--model", nargs="?", const="openai", default=config["answer"]["model"],
+                          metavar="MODEL",
+                          help="extractive, qwen[:<HF ID>], openai[:<model ID>] or an OpenAI model ID; "
+                               "a bare --model means openai ([openai] chat_model). "
+                               f"Default: {config['answer']['model']}")
+    question.add_argument("--prompt", default=config["answer"]["prompt"],
+                          help="prompt for local models: concise, grounded or few-shot")
     benchmark = commands.add_parser("eval")
     benchmark.add_argument("input", type=Path)
     benchmark.add_argument("--split", choices=("dev", "test"), default="dev")
     for command in (lookup, question, benchmark):
-        command.add_argument("--corpus", required=True)
-        command.add_argument("--top-k", type=int, default=5)
-        command.add_argument("--retrieval", choices=("bm25", "dense", "hybrid"), default="bm25")
+        command.add_argument("--corpus", help="corpus ID (default: [corpus] in the settings file, "
+                                              "built on first use)")
+        command.add_argument("--top-k", type=int, default=config["retrieval"]["top_k"])
+        command.add_argument("--retrieval", choices=("bm25", "dense", "hybrid"))
         command.add_argument("--cache-dir", type=Path, default=Path(".rag-cache"))
         command.add_argument("--retriever", metavar="PRESET_OR_SPEC",
                              help="use a src/retriever preset (e.g. hybrid-rerank) or a JSON spec file "
-                                  "instead of --retrieval; needs requirements.txt")
+                                  "instead of --retrieval; needs requirements.txt. Default: "
+                                  f"{config['retrieval']['retriever']}")
     args = parser.parse_args()
-    load_env()
     try:
         with closing(sqlite3.connect(args.db)) as db:
             db.row_factory = sqlite3.Row
@@ -573,42 +701,53 @@ def main():
             elif args.command == "ingest-captions":
                 if not args.directory.is_dir():
                     raise ValueError(f"Caption directory does not exist: {args.directory}")
-                sources = list(caption_sources(args.directory))
+                sources = list(caption_sources(args.directory, args.window_words, args.window_seconds))
                 if not sources:
                     raise ValueError("No caption JSON files found")
                 for path in args.materials:
                     sources.extend(read_jsonl(path))
-                result = {"corpus_id": ingest(db, sources, 180, 30), "sources": len(sources),
+                result = {"corpus_id": ingest(db, sources, args.chunk_words, args.overlap),
+                          "sources": len(sources),
                           "segments": sum(len(source["segments"]) for source in sources)}
             else:
-                if not db.execute("SELECT 1 FROM corpora WHERE id=?", (args.corpus,)).fetchone():
+                corpus = args.corpus
+                if corpus is None:
+                    corpus = resolve_corpus(db, config["corpus"])
+                    print(f"corpus {corpus} (chunk size {config['corpus']['chunk_size']})", file=sys.stderr)
+                elif not db.execute("SELECT 1 FROM corpora WHERE id=?", (corpus,)).fetchone():
                     raise ValueError("Unknown corpus ID")
                 if args.top_k < 1:
                     raise ValueError("top-k must be positive")
-                if args.retriever and args.retrieval != "bm25":
+                if args.retriever and args.retrieval:
                     raise ValueError("Use either --retrieval or --retriever, not both")
+                if args.retrieval or args.retriever:
+                    retrieval, retriever = args.retrieval, args.retriever
+                else:
+                    configured = config["retrieval"]["retriever"]
+                    retrieval = BUILT_IN_RETRIEVAL.get(configured)
+                    retriever = None if retrieval else configured
                 started = time.perf_counter()
-                if args.retriever:
+                if retriever:
                     # Imported only when used, so rag.py runs without src/retriever's dependencies.
                     from src.retriever.pipeline import build_pipeline_retriever
 
-                    retrieve = build_pipeline_retriever(db, args.corpus, args.retriever)
-                    mode, run_config = args.retriever, retrieve.config()
+                    retrieve = build_pipeline_retriever(db, corpus, retriever)
+                    mode, run_config = retriever, retrieve.config()
                 else:
-                    retrieve = prepare_retrieval(db, args.corpus, args.retrieval, args.cache_dir)
-                    mode, run_config = args.retrieval, None
+                    retrieve = prepare_retrieval(db, corpus, retrieval, args.cache_dir)
+                    mode, run_config = retrieval, None
                 setup_ms = (time.perf_counter() - started) * 1000
                 if args.command == "search":
                     result = (search(db, args.question, args.top_k) if retrieve is None
                               else retrieve(args.question, args.top_k))
                 elif args.command == "ask":
-                    model = None if args.model is None else (args.model or default_model())
-                    result = ask(db, args.question, args.top_k, model, retrieve)
+                    model, generator = answer_setup(args.model, args.prompt)
+                    result = ask(db, args.question, args.top_k, model, retrieve, generator)
                 else:
                     cases = read_jsonl(args.input)
                     if len({case["id"] for case in cases}) != len(cases):
                         raise ValueError("Duplicate evaluation case ID")
-                    result = evaluate(db, args.corpus, cases, args.split, args.top_k,
+                    result = evaluate(db, corpus, cases, args.split, args.top_k,
                                       retrieve, mode, setup_ms, run_config)
         print(json.dumps(result, indent=2))
     except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, RuntimeError) as exc:
