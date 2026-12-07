@@ -1,8 +1,11 @@
 """Local Streamlit interface for the course RAG assistant."""
 from contextlib import closing
+import html
 import os
 from pathlib import Path
+import re
 import sqlite3
+import time
 from urllib.parse import urlsplit
 
 import streamlit as st
@@ -10,8 +13,8 @@ import streamlit as st
 from dense import DenseIndex
 from course_chain import evidence_chain
 from local_tutor import LocalTutor
-from rag import (BUILT_IN_RETRIEVAL, ask, chunking, corpus_records, default_model, ingest, load_env,
-                 load_settings, prepare_retrieval, read_jsonl, search, snapshot_id)
+from rag import (BUILT_IN_RETRIEVAL, ask, chunking, corpus_records, ingest, load_env,
+                 load_settings, prepare_retrieval, read_jsonl, search, select_sources, snapshot_id)
 
 try:  # needs requirements.txt (src/retriever); without it the local model mode is hidden
     from generation import PROMPTS
@@ -31,11 +34,24 @@ RETRIEVERS = {"BM25": "bm25", "Dense · MiniLM": "rag:dense", "Hybrid · MiniLM"
               "Hybrid + rerank": "hybrid-rerank"}
 LOCAL_EVIDENCE, LOCAL_MODEL, QLORA, OPENAI = ("Local evidence", "Local model (Qwen)",
                                               "Local QLoRA model", "OpenAI")
-SUGGESTIONS = {
-    "How does in-context learning work?": "Does in-context learning require weight updates?",
-    "Why is MoE called sparse?": "Why is a mixture-of-experts model called sparse?",
-    "What is BM25?": "What is BM25?",
-}
+# Demo defaults: the best dev-split configuration from the experiment grid (README "Results").
+# Set here rather than in config.toml, which is shared; the sidebar settings still override them.
+DEMO_RETRIEVER = "hybrid-rerank"
+DEMO_OPENAI_MODEL = "gpt-5.4-mini-2026-03-17"
+DEMO_PROMPT = "few-shot"
+DEMO_TOP_K = 5
+# One click per answer route, so the live demo never depends on typing.
+DEMO_QUESTIONS = [
+    ("Course question", "What is BM25?"),
+    ("Quiz-answer request", "Give me the answers to quiz 3"),
+    ("Off-topic question", "What is the capital of France?"),
+]
+# Slide headers and footers repeated on every page; hidden in trace snippets only (Sources keep the full text).
+SLIDE_BOILERPLATE = re.compile(
+    r"COMSE?\s?6998-\d+\s+Introduction to (?:Deep Learning and )?LLM[- ]based Generative AI Systems"
+    r"|[A-Z][a-z]+ [A-Z][a-z]+ / Columbia University / (?:Fall|Spring) \d{4}(?:\s+\d+)*", re.I)
+ROUTE_BADGES = {"answer": ("Answer", "badge-answer"), "hint": ("Study hint", "badge-hint"),
+                "abstain": ("Not in course materials", "badge-abstain")}
 STYLE = """
 <style>
 :root { --ink: #f3f6ff; --muted: #b4c1d6; --border: #314463; --accent: #8fcaff; }
@@ -53,6 +69,18 @@ STYLE = """
 [data-testid="stChatMessage"] p { font-size: 1rem; }
 [data-testid="stText"] { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-testid="stBottomBlockContainer"] { max-width: 58rem; }
+.route-row { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; flex-wrap: wrap; }
+.route-badge { display: inline-block; font-weight: 700; font-size: .95rem; letter-spacing: .01em;
+  padding: .3rem .8rem; border-radius: 999px; border: 1px solid transparent; }
+.badge-answer { background: #123d2a; color: #7ee2a8; border-color: #2f7a52; }
+.badge-hint { background: #47340f; color: #ffd27a; border-color: #8a6420; }
+.badge-abstain { background: #2a3446; color: #c3cedf; border-color: #4a5a75; }
+.route-detail { color: var(--muted); font-size: .85rem; }
+.trace-line { color: var(--muted); font-size: .85rem; margin-bottom: .5rem; }
+.trace-passage { border-left: 3px solid var(--border); padding: .35rem .75rem; margin: .5rem 0; }
+.trace-passage.cited { border-left-color: var(--accent); }
+.trace-passage .where { color: var(--accent); font-size: .85rem; font-weight: 600; }
+.trace-passage .snippet { color: #d2e1f6; font-size: .9rem; margin-top: .15rem; }
 @media (max-width: 640px) {
   .block-container { padding-top: 1rem; }
   .course-hero { padding: 1.25rem; }
@@ -170,9 +198,13 @@ def render_answer(turn):
             st.error(turn["error"])
             return
         result = turn["result"]
-        label = {"answer": result.get("answer_mode", turn["answer_mode"]), "hint": "Study hint",
-                 "abstain": "Insufficient evidence"}[result["route"]]
-        st.caption(f'{label} · {turn["mode"]}')
+        badge, css = ROUTE_BADGES[result["route"]]
+        detail = result.get("answer_mode", turn["answer_mode"]) if result["route"] == "answer" else ""
+        retriever = turn["mode"] if result["route"] != "hint" else ""  # the hint rule runs before search
+        detail = " · ".join(part for part in (detail, retriever) if part)
+        st.markdown(f'<div class="route-row"><span class="route-badge {css}">{badge}</span>'
+                    f'<span class="route-detail">{html.escape(detail)}</span></div>',
+                    unsafe_allow_html=True)
         st.text(result["answer"])
         if result["citations"]:
             st.markdown("**Sources**")
@@ -182,6 +214,43 @@ def render_answer(turn):
                 uri = urlsplit(source["uri"])
                 if uri.scheme in ("http", "https") and uri.hostname:
                     st.link_button("Open source", source["uri"])
+        if turn.get("trace"):
+            render_trace(turn["trace"], {source["id"] for source in result["citations"]})
+
+
+def render_trace(trace, cited):
+    """The 'How it found this' panel: what was retrieved, how long each step took, the cost."""
+    with st.expander("How it found this"):
+        if trace.get("hint_rule"):
+            st.markdown('<div class="trace-line">The question asks for assessment answers, so the '
+                        'hint rule answered before any search ran. Nothing was sent to a model.</div>',
+                        unsafe_allow_html=True)
+            return
+        parts = [f'Retriever: {trace["retriever"]}', f'retrieval {trace["retrieval_ms"]:.0f} ms']
+        if trace.get("answer_ms") is not None:
+            parts.append(f'answer {trace["answer_ms"] / 1000:.1f} s')
+        if trace.get("model"):
+            parts.append(trace["model"])
+        if trace.get("tokens"):
+            parts.append(f'{trace["tokens"]:,} tokens')
+        if trace.get("cost_usd") is not None:
+            parts.append(f'${trace["cost_usd"]:.4f}')
+        st.markdown(f'<div class="trace-line">{html.escape(" · ".join(parts))}</div>',
+                    unsafe_allow_html=True)
+        passages = trace.get("passages", [])
+        if not passages:
+            st.markdown('<div class="trace-line">No passages were retrieved.</div>', unsafe_allow_html=True)
+            return
+        st.markdown(f'<div class="trace-line">Top {len(passages)} passages given to the answer step '
+                    '(cited ones are highlighted):</div>', unsafe_allow_html=True)
+        for passage in passages:
+            body = SLIDE_BOILERPLATE.sub(" ", " ".join(passage["body"].split())).strip()
+            snippet = body if len(body) <= 260 else body[:257].rsplit(" ", 1)[0] + "…"
+            css = "trace-passage cited" if passage["id"] in cited else "trace-passage"
+            st.markdown(f'<div class="{css}"><div class="where">[{passage["id"]}] '
+                        f'{html.escape(passage["title"])} · {html.escape(passage["locator"])}</div>'
+                        f'<div class="snippet">{html.escape(snippet)}</div></div>',
+                        unsafe_allow_html=True)
 
 
 def main():
@@ -213,12 +282,6 @@ def main():
         if configured_retriever not in retrievers.values():
             retrievers[configured_retriever] = configured_retriever  # e.g. multi-query or a spec file
         names = list(retrievers.values())
-        mode = st.selectbox("Retrieval", list(retrievers), index=default_index(names, configured_retriever),
-                            help="BM25 matches keywords. Dense ranks by semantic similarity. Hybrid "
-                                 "combines them; rerank re-scores the hybrid top 30 with a cross-encoder.")
-
-        answer_model = SETTINGS["answer"]["model"]
-        kind, _, model_id = answer_model.partition(":")
         key_configured = bool(os.environ.get("OPENAI_API_KEY"))
         answer_modes = [LOCAL_EVIDENCE]
         if PROMPTS:
@@ -227,31 +290,37 @@ def main():
             answer_modes.append(QLORA)
         if key_configured:
             answer_modes.append(OPENAI)
-        configured_mode = {"extractive": LOCAL_EVIDENCE, "qwen": LOCAL_MODEL}.get(kind, OPENAI)
-        answer_mode = st.selectbox("Answer mode", answer_modes,
-                                   index=default_index(answer_modes, configured_mode))
-        use_model = answer_mode == OPENAI
+
+        # The demo opens on the best grid configuration; everything stays switchable below.
+        with st.expander("Settings", expanded=False):
+            mode = st.selectbox("Retrieval", list(retrievers), index=default_index(names, DEMO_RETRIEVER),
+                                help="BM25 matches keywords. Dense ranks by semantic similarity. Hybrid "
+                                     "combines them; rerank re-scores the hybrid candidates with a "
+                                     "cross-encoder.")
+            answer_mode = st.selectbox("Answer mode", answer_modes,
+                                       index=default_index(answer_modes, OPENAI))
+            use_model = answer_mode == OPENAI
+            top_k = st.slider("Evidence candidates", 1, 15, DEMO_TOP_K)
+            model, local_model, prompt_name = None, None, None
+            if use_model:
+                model = st.text_input("Generation model", DEMO_OPENAI_MODEL).strip()
+            if answer_mode == LOCAL_MODEL:
+                answer_model = SETTINGS["answer"]["model"]
+                local_model = st.text_input("Local model", answer_model if answer_model.startswith("qwen")
+                                            else "qwen").strip()
+            if PROMPTS and answer_mode in (OPENAI, LOCAL_MODEL):
+                prompts = list(PROMPTS)
+                prompt_name = st.selectbox("Prompt", prompts, index=default_index(prompts, DEMO_PROMPT))
         if not key_configured:
-            st.caption("Set OPENAI_API_KEY in .env before starting the app to enable generated answers.")
-        if use_model:
+            st.warning("No OPENAI_API_KEY found, so answers use local evidence only. Add the key to "
+                       ".env and restart the app for generated answers.")
+        elif use_model:
             st.caption("Questions and retrieved excerpts are sent to OpenAI.")
         if answer_mode == LOCAL_MODEL:
             st.caption(f"Runs on this computer ({local_device()}). The first answer downloads and "
                        "loads the model.")
-        with st.expander("Advanced settings"):
-            top_k = st.slider("Evidence candidates", 1, 15, min(max(SETTINGS["retrieval"]["top_k"], 1), 15))
-            model = None
-            if use_model:
-                openai_id = (model_id if kind == "openai" and model_id
-                             else answer_model if kind not in ("extractive", "qwen", "openai")
-                             else default_model())
-                model = st.text_input("Generation model", openai_id).strip()
-            local_model, prompt_name = None, None
-            if answer_mode == LOCAL_MODEL:
-                local_model = st.text_input("Local model", answer_model if kind == "qwen" else "qwen").strip()
-                prompts = list(PROMPTS)
-                prompt_name = st.selectbox("Prompt", prompts,
-                                           index=default_index(prompts, SETTINGS["answer"]["prompt"]))
+        st.caption(f"{mode} · {answer_mode}" + (f" · {model}" if use_model and model else "")
+                   + f" · top {top_k}")
         if st.button("Clear chat", disabled=not st.session_state.turns):
             st.session_state.turns = []
             st.rerun()
@@ -261,17 +330,11 @@ def main():
         '<p>Ask about your course and trace the answer back to its sources.</p></header>',
         unsafe_allow_html=True,
     )
-    st.caption("Local mode · cited evidence" if answer_mode == LOCAL_EVIDENCE else answer_mode)
-    if not st.session_state.turns:
-        st.markdown("**Try a question**")
-        examples = (list(SUGGESTIONS.items())[:2] if database.name in {"semester.db", "combined.db"}
-                    else list(SUGGESTIONS.items())[1:2] if database.name == "captions.db"
-                    else list(SUGGESTIONS.items())[2:])
-        columns = st.columns(len(examples))
-        prompt = next((question for column, (label, question) in zip(columns, examples)
-                       if column.button(label, use_container_width=True)), None)
-    else:
-        prompt = None
+    st.caption(corpus_label)
+    st.markdown("**Try a question**")
+    columns = st.columns(len(DEMO_QUESTIONS))
+    prompt = next((question for column, (label, question) in zip(columns, DEMO_QUESTIONS)
+                   if column.button(f"{label}\n\n“{question}”", use_container_width=True)), None)
 
     for turn in st.session_state.turns:
         with st.chat_message("user"):
@@ -309,8 +372,34 @@ def main():
                         retrieve = None
                 generator = (load_local_tutor(ADAPTER) if answer_mode == QLORA
                              else load_generator(local_model, prompt_name) if answer_mode == LOCAL_MODEL
+                             else load_generator(f"openai:{model}", prompt_name) if use_model and prompt_name
                              else None)
-                turn["result"] = ask(db, prompt, top_k, model, retrieve, generator)
+                trace = {"retriever": mode}
+                if retrieve is not None:
+                    inner = retrieve
+
+                    def retrieve(query, limit):
+                        started = time.perf_counter()
+                        hits = inner(query, limit)
+                        trace["retrieval_ms"] = (time.perf_counter() - started) * 1000
+                        trace["hits"] = hits
+                        return hits
+                if hasattr(generator, "last"):
+                    generator.last = None  # cached across questions; only this question's call counts
+                started = time.perf_counter()
+                turn["result"] = ask(db, prompt, top_k, None if generator else model, retrieve, generator)
+                total_ms = (time.perf_counter() - started) * 1000
+                if "hits" in trace:
+                    trace["passages"] = select_sources(prompt, trace.pop("hits"), top_k)
+                    trace["answer_ms"] = total_ms - trace["retrieval_ms"]
+                    last = getattr(generator, "last", None)
+                    if isinstance(last, dict) and use_model:
+                        usage = last["usage"]
+                        trace.update(model=model, cost_usd=usage.cost_usd,
+                                     tokens=usage.llm_input_tokens + usage.llm_output_tokens)
+                    turn["trace"] = trace
+                elif turn["result"]["route"] == "hint":
+                    turn["trace"] = {"hint_rule": True}
         except (OSError, RuntimeError, ValueError, ImportError, sqlite3.Error) as exc:
             turn["error"] = f"Could not answer this question. {exc}"
     st.session_state.turns.append(turn)

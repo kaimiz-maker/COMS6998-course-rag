@@ -392,7 +392,8 @@ def ask(db, question, top_k, model=None, retrieve=None, generator=None):
         raise ValueError("Question must not be blank")
     if top_k < 1:
         raise ValueError("top-k must be positive")
-    hint = "What concept is the question testing, and what have you tried so far?"
+    hint = ("I can't give answers to quiz, exam or homework questions. I can explain the concepts "
+            'behind them, so try asking about a specific topic, like "What is BM25?"')
     abstain = "I couldn't find enough evidence in the available course materials."
     if ASSESSMENT.search(question) and SOLUTION_REQUEST.search(question):
         return {"route": "hint", "answer": hint, "citations": []}
