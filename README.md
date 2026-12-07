@@ -59,7 +59,7 @@ python rag.py ask "What is BM25?" --model openai:gpt-5.4-mini-2026-03-17        
 # Device and settings file for one run (global flags go before the subcommand)
 python rag.py --device cpu ask "What is BM25?" --model qwen
 python rag.py --config my-settings.toml ask "What is BM25?"
-$env:COURSE_RAG_DEVICE = "cpu"; $env:COURSE_RAG_DTYPE = "auto"   # this terminal: no NVIDIA GPU
+$env:COURSE_RAG_DTYPE = "auto"                                     # this terminal: Qwen in float32 (CPU, or a GPU with room)
 
 # Build a corpus with another chunk size by hand (experiments.py does this for you)
 python rag.py ingest-captions private-course/captions_json --materials private-course/slides.jsonl `
@@ -98,7 +98,7 @@ python -m unittest -v
 | `requirements-qlora.txt` | The optional QLoRA experiment (see Answer modes) |
 | `requirements-gpu.txt` | Optional: PyTorch with CUDA, to run local models on an NVIDIA GPU (see GPU) |
 
-**No NVIDIA GPU?** The committed `config.toml` sets `[hardware] device = "cuda"` and `dtype = "float16"` for the machine that ran the experiments. Without CUDA PyTorch, dense and hybrid retrieval, reranking and Qwen then stop with "can't use a GPU". BM25 and OpenAI aren't affected. Before running them, set `$env:COURSE_RAG_DEVICE = "cpu"` and `$env:COURSE_RAG_DTYPE = "auto"` in your terminal, or uncomment them in your `.env` (see `.env.example`). Environment variables beat the file, so the team's file doesn't need to change.
+**No NVIDIA GPU?** Nothing to change for retrieval: the committed `config.toml` sets `[hardware] device = "auto"`, so local models use a GPU when PyTorch has one, and the CPU otherwise. It also sets `dtype = "float16"`, which the experiments needed to fit Qwen3.5-2B on a 6 GB GPU. On the CPU, float16 makes the local Qwen answer model slow, so set `$env:COURSE_RAG_DTYPE = "auto"` (float32) in your terminal before using `--model qwen`, or uncomment it in your `.env` (see `.env.example`). Environment variables beat the file, so the team's file doesn't need to change.
 
 Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never commit it. It holds secrets: `OPENAI_API_KEY`, and `PANOPTO_COOKIE` for downloading captions, plus optional overrides for your machine only, such as `COURSE_RAG_DEVICE`. Everything else is in `config.toml` (see Settings). `rag.py`, the website, and `src/retriever` read both automatically; real environment variables take precedence. Once the Hugging Face models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips an online update check that can slow model loading.
 

@@ -18,7 +18,7 @@
   - `[answer] model = "openai…"` in `config.toml`, which makes every `ask` use OpenAI.
   - Approval for `gpt-5.4-mini-2026-03-17` covered the 2026-12-06 dev-split grid only. Ask again for the test split, other models or other uses.
   - Never add `--allow-openai` on the user's behalf without that confirmation; the settings file can't grant it.
-- **GPU:** this machine has a GTX 1660 Ti (6 GB) with CUDA PyTorch from `requirements-gpu.txt`, and `config.toml` sets `device = "cuda"`, `dtype = "float16"`.
+- **GPU:** this machine has a GTX 1660 Ti (6 GB) with CUDA PyTorch from `requirements-gpu.txt`, and `config.toml` sets `device = "auto"` (the GPU here), `dtype = "float16"`. Pass `--device cuda` to `experiments.py` for GPU timings, so a missing CUDA build is an error instead of a silent CPU run.
   - Run `nvidia-smi` before a GPU job. If other processes (e.g. Jupyter kernels) hold memory, tell the user and ask before stopping them.
   - A model bigger than about 2B parameters in float16 doesn't fit; say so instead of trying.
   - For a CPU-only check, set `COURSE_RAG_DEVICE=cpu` and `COURSE_RAG_DTYPE=auto` for that command instead of editing `config.toml`, which is shared.

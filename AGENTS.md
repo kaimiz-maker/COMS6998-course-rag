@@ -31,8 +31,9 @@ python -m venv .venv
 python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
 python -m unittest                       # expect OK (85 offline tests, 1 expected failure)
 
-# No NVIDIA GPU with CUDA PyTorch? config.toml sets device = "cuda"; override it for this terminal
-$env:COURSE_RAG_DEVICE = "cpu"; $env:COURSE_RAG_DTYPE = "auto"
+# config.toml: device = "auto" uses a GPU if PyTorch has one, else the CPU. Its dtype = "float16" is
+# for Qwen on a 6 GB GPU; on the CPU, use float32 for local Qwen answers in this terminal:
+$env:COURSE_RAG_DTYPE = "auto"
 
 # 2. Build the semester corpus: 10 slide decks + 11 recordings
 python rag.py --db semester.db init
