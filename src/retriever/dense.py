@@ -1,4 +1,4 @@
-"""Dense (embedding) retrieval (R1 local model, R2 OpenAI)."""
+"""Dense (embedding) retrieval with a local or OpenAI embedding model."""
 
 from __future__ import annotations
 
@@ -26,7 +26,9 @@ class DenseRetriever(Retriever):
     cache_dir=None) to measure the real indexing time and cost.
     """
 
-    def __init__(self, embedder: dict[str, Any] | Any = None, cache_dir: str | Path | None = DEFAULT_CACHE):
+    def __init__(
+        self, embedder: dict[str, Any] | Any = None, cache_dir: str | Path | None = DEFAULT_CACHE
+    ):
         super().__init__()
         self.embedder = EMBEDDERS.create(embedder or {"type": "local"})
         self.cache_dir = Path(cache_dir) if cache_dir else None
@@ -38,7 +40,9 @@ class DenseRetriever(Retriever):
         texts = [chunk.body for chunk in chunks]
         cache = None
         if self.cache_dir:
-            key = hashlib.sha256(json.dumps([self.embedder.spec(), texts], sort_keys=True).encode()).hexdigest()
+            key = hashlib.sha256(
+                json.dumps([self.embedder.spec(), texts], sort_keys=True).encode()
+            ).hexdigest()
             cache = self.cache_dir / f"{self.embedder.spec()['type']}-{key[:32]}.npy"
             if cache.exists():
                 matrix = np.load(cache)

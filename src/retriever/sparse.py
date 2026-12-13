@@ -1,4 +1,4 @@
-"""BM25 keyword retrieval (R0)."""
+"""BM25 keyword retrieval."""
 
 from __future__ import annotations
 
@@ -26,11 +26,13 @@ class BM25Retriever(Retriever):
         self._db.execute("CREATE VIRTUAL TABLE fts USING fts5(body)")
         # rowid = position + 1; chunks arrive sorted by (source_key, ordinal), so
         # ordering by rowid breaks ties the same way rag.search() does.
-        self._db.executemany("INSERT INTO fts(rowid, body) VALUES (?, ?)",
-                             ((i + 1, chunk.body) for i, chunk in enumerate(chunks)))
+        self._db.executemany(
+            "INSERT INTO fts(rowid, body) VALUES (?, ?)",
+            ((i + 1, chunk.body) for i, chunk in enumerate(chunks)),
+        )
 
     def _retrieve(self, question: str, k: int) -> Retrieval:
-        terms = list(dict.fromkeys(re.findall(r"[^\W_]+", question.lower())))[:self.max_terms]
+        terms = list(dict.fromkeys(re.findall(r"[^\W_]+", question.lower())))[: self.max_terms]
         if not terms:
             return Retrieval([])
         query = " OR ".join(f'"{term}"' for term in terms)

@@ -16,10 +16,15 @@ ROOT = Path(__file__).resolve().parents[1]  # project root (this file is in test
 
 class StarterTest(unittest.TestCase):
     def test_definition_prefers_direct_evidence(self):
-        transcript = {"body": "We will introduce reinforcement learning in this lecture.",
-                      "locator": "00:01"}
-        slide = {"body": "Reinforcement Learning Agent Objective: maximize reward received "
-                         "for actions state st action at reward rt Environment", "locator": "p. 13"}
+        transcript = {
+            "body": "We will introduce reinforcement learning in this lecture.",
+            "locator": "00:01",
+        }
+        slide = {
+            "body": "Reinforcement Learning Agent Objective: maximize reward received "
+            "for actions state st action at reward rt Environment",
+            "locator": "p. 13",
+        }
         with patch("rag.search", return_value=[transcript, slide]):
             result = ask(None, "what is reinforcement learning", 1)
         self.assertIn("maximize reward received for actions", result["answer"])
@@ -27,8 +32,11 @@ class StarterTest(unittest.TestCase):
 
     def test_general_token_answer_requires_tokenization_evidence(self):
         unrelated = {"source_key": "video", "locator": "00:03", "body": "BERT uses a CLS token."}
-        supported = {"source_key": "slides", "locator": "slide 55",
-                     "body": "Tokenize with BPE and convert into vocab indices."}
+        supported = {
+            "source_key": "slides",
+            "locator": "slide 55",
+            "body": "Tokenize with BPE and convert into vocab indices.",
+        }
         with patch("rag.search", return_value=[unrelated, supported]) as lookup:
             result = ask(None, "what is token", 5)
             self.assertEqual(result["route"], "answer")
@@ -42,16 +50,22 @@ class StarterTest(unittest.TestCase):
         keyword = {"source_key": "slides", "ordinal": 1}
         semantic = {"source_key": "video", "ordinal": 1}
         shared = {"source_key": "video", "ordinal": 2}
-        self.assertEqual(reciprocal_rank_fusion(([keyword, shared], [semantic, shared]), 3),
-                         [shared, keyword, semantic])
+        self.assertEqual(
+            reciprocal_rank_fusion(([keyword, shared], [semantic, shared]), 3),
+            [shared, keyword, semantic],
+        )
 
     def test_generated_citations(self):
         hit = {"source_key": "lecture", "locator": "p. 7", "body": "BM25 ranks keywords."}
         duplicate = {**hit, "locator": "p. 9", "body": "bm25 ranks  keywords."}
-        with (patch("rag.search", return_value=[hit, duplicate]),
-              patch("rag.generate_answer") as generate):
+        with (
+            patch("rag.search", return_value=[hit, duplicate]),
+            patch("rag.generate_answer") as generate,
+        ):
             generate.return_value = {
-                "route": "answer", "answer": "BM25 ranks keywords. [1]", "citation_ids": [1],
+                "route": "answer",
+                "answer": "BM25 ranks keywords. [1]",
+                "citation_ids": [1],
             }
             result = ask(None, "What is BM25?", 5, "test-model")
             self.assertEqual(result["citations"], [{"id": 1, **hit}])
@@ -61,27 +75,37 @@ class StarterTest(unittest.TestCase):
                 ask(None, "What is BM25?", 5, "test-model")
 
     def test_generated_answer_without_inline_markers(self):
-        # Live OpenAI models (gpt-4.1-mini, gpt-4o-mini) returned valid citation_ids
-        # but no [n] markers in 10 of 10 calls on 2026-12-03.
-        hits = [{"source_key": "lecture", "locator": f"p. {n}", "body": f"Passage {n} about BM25."}
-                for n in (1, 2)]
-        with (patch("rag.search", return_value=hits), patch("rag.generate_answer") as generate):
-            generate.return_value = {"route": "answer", "answer": "BM25 ranks keywords.",
-                                     "citation_ids": [2, 1]}
+        # A model may list valid citation_ids but leave the [n] markers out of the text.
+        hits = [
+            {"source_key": "lecture", "locator": f"p. {n}", "body": f"Passage {n} about BM25."}
+            for n in (1, 2)
+        ]
+        with patch("rag.search", return_value=hits), patch("rag.generate_answer") as generate:
+            generate.return_value = {
+                "route": "answer",
+                "answer": "BM25 ranks keywords.",
+                "citation_ids": [2, 1],
+            }
             result = ask(None, "What is BM25?", 5, "test-model")
             self.assertEqual(result["answer"], "BM25 ranks keywords. [2][1]")
             self.assertEqual([c["locator"] for c in result["citations"]], ["p. 2", "p. 1"])
             self.assertTrue(result["citations_added"])
 
-            generate.return_value = {"route": "answer", "answer": "Keywords [2].", "citation_ids": [1]}
+            generate.return_value = {
+                "route": "answer",
+                "answer": "Keywords [2].",
+                "citation_ids": [1],
+            }
             result = ask(None, "What is BM25?", 5, "test-model")  # visible markers decide
             self.assertEqual([c["locator"] for c in result["citations"]], ["p. 2"])
             self.assertNotIn("citations_added", result)
 
-            for bad in ({"route": "answer", "answer": "No sources.", "citation_ids": []},
-                        {"route": "answer", "answer": "Made up [3].", "citation_ids": [3]},
-                        {"route": "answer", "answer": "Wrong type.", "citation_ids": ["1"]},
-                        {"route": "answer", "answer": "  ", "citation_ids": [1]}):
+            for bad in (
+                {"route": "answer", "answer": "No sources.", "citation_ids": []},
+                {"route": "answer", "answer": "Made up [3].", "citation_ids": [3]},
+                {"route": "answer", "answer": "Wrong type.", "citation_ids": ["1"]},
+                {"route": "answer", "answer": "  ", "citation_ids": [1]},
+            ):
                 generate.return_value = bad
                 with self.assertRaisesRegex(ValueError, "valid inline citations"):
                     ask(None, "What is BM25?", 5, "test-model")
@@ -92,8 +116,9 @@ class StarterTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             env_file = Path(directory) / ".env"
-            env_file.write_text('OPENAI_MODEL = "gpt-test-from-env"\n# comment = ignored\n',
-                                encoding="utf-8")
+            env_file.write_text(
+                'OPENAI_MODEL = "gpt-test-from-env"\n# comment = ignored\n', encoding="utf-8"
+            )
             with patch.dict(os.environ, {}, clear=False):
                 os.environ.pop("OPENAI_MODEL", None)
                 self.assertEqual(rag.default_model(), rag.DEFAULT_OPENAI_MODEL)
@@ -109,27 +134,47 @@ class StarterTest(unittest.TestCase):
             folder = Path(directory)
             database = folder / "captions.db"
             video_url = "https://example.org/lecture"
-            (folder / "lecture.json").write_text(json.dumps({
-                "source_key": "video-example",
-                "date": "2026-09-11",
-                "uri": video_url,
-                "captions": [
-                    {"start": "00:00:01,000", "end": "00:00:03,000",
-                     "start_seconds": 1, "end_seconds": 3,
-                     "text": "Mixture of experts activates a subset of experts."},
-                    {"start": "00:00:03,500", "end": "00:00:05,000",
-                     "start_seconds": 3.5, "end_seconds": 5,
-                     "text": "A router selects experts for each token."},
-                    {"start": "00:01:00,000", "end": "00:01:02,000",
-                     "start_seconds": 60, "end_seconds": 62,
-                     "text": "Next, we introduce the course schedule."},
-                ],
-            }), encoding="utf-8")
+            (folder / "lecture.json").write_text(
+                json.dumps(
+                    {
+                        "source_key": "video-example",
+                        "date": "2026-09-11",
+                        "uri": video_url,
+                        "captions": [
+                            {
+                                "start": "00:00:01,000",
+                                "end": "00:00:03,000",
+                                "start_seconds": 1,
+                                "end_seconds": 3,
+                                "text": "Mixture of experts activates a subset of experts.",
+                            },
+                            {
+                                "start": "00:00:03,500",
+                                "end": "00:00:05,000",
+                                "start_seconds": 3.5,
+                                "end_seconds": 5,
+                                "text": "A router selects experts for each token.",
+                            },
+                            {
+                                "start": "00:01:00,000",
+                                "end": "00:01:02,000",
+                                "start_seconds": 60,
+                                "end_seconds": 62,
+                                "text": "Next, we introduce the course schedule.",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             def run(*args):
                 result = subprocess.run(
                     [sys.executable, "rag.py", "--db", str(database), *args],
-                    cwd=ROOT, check=True, capture_output=True, text=True,
+                    cwd=ROOT,
+                    check=True,
+                    capture_output=True,
+                    text=True,
                 )
                 return json.loads(result.stdout)
 
@@ -145,12 +190,24 @@ class StarterTest(unittest.TestCase):
             self.assertEqual(result["citations"][0]["uri"], video_url)
 
             slides = folder / "slides.jsonl"
-            slides.write_text(json.dumps({
-                "source_key": "slides-example", "kind": "slides", "title": "Lecture slides",
-                "uri": "", "segments": [{
-                    "locator": "slide 8", "text": "Mixture of experts reduces computation per token.",
-                }],
-            }) + "\n", encoding="utf-8")
+            slides.write_text(
+                json.dumps(
+                    {
+                        "source_key": "slides-example",
+                        "kind": "slides",
+                        "title": "Lecture slides",
+                        "uri": "",
+                        "segments": [
+                            {
+                                "locator": "slide 8",
+                                "text": "Mixture of experts reduces computation per token.",
+                            }
+                        ],
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
             mixed = run("ingest-captions", str(folder), "--materials", str(slides))
             self.assertEqual(mixed["sources"], 2)
             self.assertNotEqual(mixed["corpus_id"], imported["corpus_id"])
@@ -163,16 +220,22 @@ class StarterTest(unittest.TestCase):
                     video_id, slide_id = ids["video-example"], ids["slides-example"]
                     return {
                         "route": "answer",
-                        "answer": (f"A router selects experts for each token. [{video_id}] "
-                                   f"This reduces computation per token. [{slide_id}]"),
+                        "answer": (
+                            f"A router selects experts for each token. [{video_id}] "
+                            f"This reduces computation per token. [{slide_id}]"
+                        ),
                         "citation_ids": [video_id, slide_id],
                     }
 
                 with patch("rag.generate_answer", side_effect=mock_generation):
-                    result = ask(db, "How does mixture of experts reduce computation?", 5, "test-model")
+                    result = ask(
+                        db, "How does mixture of experts reduce computation?", 5, "test-model"
+                    )
                 self.assertEqual(result["route"], "answer")
-                self.assertEqual([item["locator"] for item in result["citations"]],
-                                 ["00:00:01,000\u201300:00:05,000", "slide 8"])
+                self.assertEqual(
+                    [item["locator"] for item in result["citations"]],
+                    ["00:00:01,000\u201300:00:05,000", "slide 8"],
+                )
 
     def test_cli_pipeline(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -181,7 +244,10 @@ class StarterTest(unittest.TestCase):
             def run(*args, check=True):
                 result = subprocess.run(
                     [sys.executable, "rag.py", "--db", str(database), *args],
-                    cwd=ROOT, check=check, capture_output=True, text=True,
+                    cwd=ROOT,
+                    check=check,
+                    capture_output=True,
+                    text=True,
                 )
                 return json.loads(result.stdout) if check else result
 
@@ -213,7 +279,7 @@ class StarterTest(unittest.TestCase):
                 self.assertEqual(result["evidence_recall_at_k"], 1.0)
             bad = Path(directory) / "invalid.jsonl"
             source_line = (ROOT / source).read_text(encoding="utf-8").splitlines()[0]
-            bad.write_text(source_line + '\n{}\n', encoding="utf-8")
+            bad.write_text(source_line + "\n{}\n", encoding="utf-8")
             self.assertNotEqual(run("ingest", str(bad), check=False).returncode, 0)
             empty = json.loads(source_line)
             empty["segments"] = []

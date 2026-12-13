@@ -1,4 +1,5 @@
 """Fit a 4-bit QLoRA adapter on cited course-tutor examples."""
+
 import argparse
 import math
 from pathlib import Path
@@ -23,17 +24,29 @@ def main():
     torch.manual_seed(42)
     tokenizer, model = load_base(args.cache, quantized=True)
     model = prepare_model_for_kbit_training(model)
-    model = get_peft_model(model, LoraConfig(
-        r=8, lora_alpha=16, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM",
-    ))
+    model = get_peft_model(
+        model,
+        LoraConfig(
+            r=8,
+            lora_alpha=16,
+            lora_dropout=0.05,
+            target_modules="all-linear",
+            task_type="CAUSAL_LM",
+        ),
+    )
     model.config.use_cache = False
     model.print_trainable_parameters()
     examples = []
     for item in read_jsonl(args.data):
-        prompt = tokenizer.apply_chat_template(prompt_messages(item["question"], item["sources"]),
-                                               tokenize=False, add_generation_prompt=True)
+        prompt = tokenizer.apply_chat_template(
+            prompt_messages(item["question"], item["sources"]),
+            tokenize=False,
+            add_generation_prompt=True,
+        )
         prompt_ids = tokenizer.encode(prompt, add_special_tokens=False)
-        response_ids = tokenizer.encode(item["answer"], add_special_tokens=False) + [tokenizer.eos_token_id]
+        response_ids = tokenizer.encode(item["answer"], add_special_tokens=False) + [
+            tokenizer.eos_token_id
+        ]
         if len(prompt_ids) + len(response_ids) > 1024:
             parser.error("Training example exceeds 1,024 tokens")
         examples.append((prompt_ids, response_ids))

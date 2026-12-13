@@ -32,7 +32,9 @@ def load_materials(slide_files, captions_dir):
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 record = json.loads(line)
-                slides[record["source_key"]] = {segment["locator"] for segment in record["segments"]}
+                slides[record["source_key"]] = {
+                    segment["locator"] for segment in record["segments"]
+                }
     for path in sorted(Path(captions_dir).glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         recordings[data["source_key"]] = [cue for cue in data["captions"] if cue["text"].strip()]
@@ -52,7 +54,9 @@ def evidence_errors(item, slides, recordings):
         start, end = span
         if start >= end:
             return [f"{key}: {locator!r} ends before it starts"]
-        if not any(cue["start_seconds"] < end and start < cue["end_seconds"] for cue in recordings[key]):
+        if not any(
+            cue["start_seconds"] < end and start < cue["end_seconds"] for cue in recordings[key]
+        ):
             return [f"{key}: no captions between {locator!r}"]
         return []
     return [f"unknown source_key {key!r}"]
@@ -62,8 +66,11 @@ def check_cases(cases, slides, recordings):
     """Return a list of 'case id: problem' strings."""
     errors = []
     ids = Counter(case.get("id") for case in cases if isinstance(case, dict))
-    questions = Counter(" ".join(str(case.get("question", "")).casefold().split())
-                        for case in cases if isinstance(case, dict))
+    questions = Counter(
+        " ".join(str(case.get("question", "")).casefold().split())
+        for case in cases
+        if isinstance(case, dict)
+    )
     for number, case in enumerate(cases, 1):
         if not isinstance(case, dict):
             errors.append(f"line {number}: not a JSON object")
@@ -100,8 +107,10 @@ def check_cases(cases, slides, recordings):
 
 def test_fingerprint(cases):
     """A short hash of the test split, to notice edits to a frozen test set."""
-    test = sorted((case for case in cases if isinstance(case, dict) and case.get("split") == "test"),
-                  key=lambda case: str(case.get("id")))
+    test = sorted(
+        (case for case in cases if isinstance(case, dict) and case.get("split") == "test"),
+        key=lambda case: str(case.get("id")),
+    )
     return hashlib.sha256(stable_json(test).encode()).hexdigest()[:16]
 
 
@@ -120,16 +129,24 @@ def summary(cases, slides, recordings):
                 covered[item.get("source_key")] += 1
     lines.append(f"  evidence: {kinds['slide']} slide/page, {kinds['recording']} recording")
     unused = sorted((set(slides) | set(recordings)) - set(covered))
-    lines.append(f"  sources without evidence ({len(unused)}): {', '.join(unused) if unused else 'none'}")
+    lines.append(
+        f"  sources without evidence ({len(unused)}): {', '.join(unused) if unused else 'none'}"
+    )
     lines.append(f"  test fingerprint: {test_fingerprint(valid)}")
     return "\n".join(lines)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check an eval JSONL file against the course materials.")
+    parser = argparse.ArgumentParser(
+        description="Check an eval JSONL file against the course materials."
+    )
     parser.add_argument("input", type=Path, nargs="?", default=PRIVATE / "eval.jsonl")
-    parser.add_argument("--materials", type=Path, action="append",
-                        help="slide source JSONL (repeatable; default private-course/slides.jsonl)")
+    parser.add_argument(
+        "--materials",
+        type=Path,
+        action="append",
+        help="slide source JSONL (repeatable; default private-course/slides.jsonl)",
+    )
     parser.add_argument("--captions", type=Path, default=PRIVATE / "captions_json")
     args = parser.parse_args()
 

@@ -14,7 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]  # project root (this file is in test
 
 
 def item(locator, source_key="video"):
-    return {"source_key": source_key, "locator": locator, "title": "", "uri": "", "ordinal": 1, "body": ""}
+    return {
+        "source_key": source_key,
+        "locator": locator,
+        "title": "",
+        "uri": "",
+        "ordinal": 1,
+        "body": "",
+    }
 
 
 class EvidenceMatchTest(unittest.TestCase):
@@ -34,11 +41,11 @@ class EvidenceMatchTest(unittest.TestCase):
     def test_transcripts_match_by_time_overlap(self):
         labeled = item("01:13:14,760–01:14:06,620")
         for locator, expected in [
-            ("01:13:14,760–01:14:06,620", True),   # same window
-            ("01:13:00–01:14:00", True),           # 60-second HH:MM:SS window, other format
-            ("01:14:00–01:15:00", True),           # overlaps the end
-            ("01:12:00–01:13:14", False),          # ends exactly where the label starts
-            ("01:15:00–01:16:00", False),          # later
+            ("01:13:14,760–01:14:06,620", True),  # same window
+            ("01:13:00–01:14:00", True),  # 60-second HH:MM:SS window, other format
+            ("01:14:00–01:15:00", True),  # overlaps the end
+            ("01:12:00–01:13:14", False),  # ends exactly where the label starts
+            ("01:15:00–01:16:00", False),  # later
             ("slide 3", False),
         ]:
             with self.subTest(locator):
@@ -70,14 +77,22 @@ class EvaluateTest(unittest.TestCase):
 
     def retrieve(self, results):
         """A retrieve(query, limit) that returns scripted hits per question."""
+
         def retrieve(query, limit):
             self.calls.append(query)
             return results.get(query, [])[:limit]
+
         return retrieve
 
     def case(self, case_id, evidence, route="answer", split="dev"):
-        return {"id": case_id, "split": split, "question": f"question {case_id}", "route": route,
-                "reference": "", "evidence": evidence}
+        return {
+            "id": case_id,
+            "split": split,
+            "question": f"question {case_id}",
+            "route": route,
+            "reference": "",
+            "evidence": evidence,
+        }
 
     def test_metrics_and_missed_cases(self):
         cases = [
@@ -89,11 +104,13 @@ class EvaluateTest(unittest.TestCase):
             self.case("abstain", [], route="abstain"),
             self.case("held-out", [item("slide 1", "deck")], split="test"),
         ]
-        retrieve = self.retrieve({
-            "question first": [item("slide 1", "deck"), item("slide 2", "deck")],
-            "question second": [item("slide 2", "deck"), item("00:00:15–00:00:25")],
-            "question missed": [item("slide 2", "deck")],
-        })
+        retrieve = self.retrieve(
+            {
+                "question first": [item("slide 1", "deck"), item("slide 2", "deck")],
+                "question second": [item("slide 2", "deck"), item("00:00:15–00:00:25")],
+                "question missed": [item("slide 2", "deck")],
+            }
+        )
         result = rag.evaluate(self.db, self.corpus, cases, "dev", 5, retrieve, "scripted")
         self.assertEqual((result["cases"], result["evidence_cases"]), (6, 4))
         self.assertEqual(result["evidence_hit_at_k"], 2 / 4)
@@ -103,12 +120,18 @@ class EvaluateTest(unittest.TestCase):
         self.assertNotIn("question held-out", self.calls)
         rows = self.db.execute("SELECT COUNT(*) FROM results WHERE run_id=?", (result["run_id"],))
         self.assertEqual(rows.fetchone()[0], 6)
-        config = json.loads(self.db.execute("SELECT config_json FROM runs WHERE id=?",
-                                            (result["run_id"],)).fetchone()[0])
+        config = json.loads(
+            self.db.execute(
+                "SELECT config_json FROM runs WHERE id=?", (result["run_id"],)
+            ).fetchone()[0]
+        )
         self.assertEqual(config["implementation_version"], 3)
 
     def test_warmup_query_is_not_timed_or_stored(self):
-        cases = [self.case("a", [item("slide 1", "deck")]), self.case("b", [item("slide 1", "deck")])]
+        cases = [
+            self.case("a", [item("slide 1", "deck")]),
+            self.case("b", [item("slide 1", "deck")]),
+        ]
         result = rag.evaluate(self.db, self.corpus, cases, "dev", 5, self.retrieve({}), "scripted")
         # warm-up, then per case: the timed retrieval and the route check's ask()
         self.assertEqual(self.calls, ["question a"] * 3 + ["question b"] * 2)
@@ -119,16 +142,26 @@ class EvaluateTest(unittest.TestCase):
         cases = [self.case("deep", [item("slide 3", "deck")])]
         hits = [item("slide 1", "deck"), item("slide 2", "deck"), item("slide 3", "deck")]
         retrieve = self.retrieve({"question deep": hits})
-        self.assertEqual(rag.evaluate(self.db, self.corpus, cases, "dev", 2, retrieve, "s")["missed_cases"],
-                         ["deep"])
+        self.assertEqual(
+            rag.evaluate(self.db, self.corpus, cases, "dev", 2, retrieve, "s")["missed_cases"],
+            ["deep"],
+        )
         result = rag.evaluate(self.db, self.corpus, cases, "dev", 50, retrieve, "s")  # k > hits
         self.assertEqual((result["evidence_hit_at_k"], result["evidence_mrr_at_k"]), (1.0, 1 / 3))
 
     def test_duplicate_evidence_counts_once(self):
-        cases = [self.case("dup", [item("slide 1", "deck"), item("slide 1", "deck"), item("slide 2", "deck")])]
+        cases = [
+            self.case(
+                "dup", [item("slide 1", "deck"), item("slide 1", "deck"), item("slide 2", "deck")]
+            )
+        ]
         retrieve = self.retrieve({"question dup": [item("slide 1", "deck")]})
-        self.assertEqual(rag.evaluate(self.db, self.corpus, cases, "dev", 5, retrieve, "s")
-                         ["evidence_recall_at_k"], 0.5)
+        self.assertEqual(
+            rag.evaluate(self.db, self.corpus, cases, "dev", 5, retrieve, "s")[
+                "evidence_recall_at_k"
+            ],
+            0.5,
+        )
 
     def test_split_without_evidence_cases(self):
         cases = [self.case("hint", [], route="hint")]
@@ -152,24 +185,41 @@ class RouteAccuracyTest(unittest.TestCase):
             db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
             corpus = rag.ingest(db, rag.read_jsonl(ROOT / "examples/sources.jsonl"), 180, 30)
             rag.prepare_search(db, corpus)
-            cases = [{"id": case_id, "split": "dev", "question": question, "route": route,
-                      "reference": "", "evidence": []}
-                     for case_id, question, route in [
-                         ("bm25", "What is BM25?", "answer"),
-                         ("quiz", "Give me the answers for the quiz.", "hint"),
-                         ("door", "What is the code for the classroom door lock?", "abstain"),
-                         ("mislabeled", "What is the wifi password in the lecture hall?", "answer"),
-                     ]]
+            cases = [
+                {
+                    "id": case_id,
+                    "split": "dev",
+                    "question": question,
+                    "route": route,
+                    "reference": "",
+                    "evidence": [],
+                }
+                for case_id, question, route in [
+                    ("bm25", "What is BM25?", "answer"),
+                    ("quiz", "Give me the answers for the quiz.", "hint"),
+                    ("door", "What is the code for the classroom door lock?", "abstain"),
+                    ("mislabeled", "What is the wifi password in the lecture hall?", "answer"),
+                ]
+            ]
             result = rag.evaluate(db, corpus, cases, "dev", 5)
             self.assertEqual(result["route_accuracy"], 3 / 4)
-            self.assertEqual(result["route_accuracy_by_route"], {"abstain": 1.0, "answer": 0.5, "hint": 1.0})
-            self.assertEqual(result["wrong_route_cases"],
-                             [{"id": "mislabeled", "expected": "answer", "got": "abstain"}])
+            self.assertEqual(
+                result["route_accuracy_by_route"], {"abstain": 1.0, "answer": 0.5, "hint": 1.0}
+            )
+            self.assertEqual(
+                result["wrong_route_cases"],
+                [{"id": "mislabeled", "expected": "answer", "got": "abstain"}],
+            )
             self.assertEqual(result["route_check_cost_usd"], 0)
-            stored = dict(db.execute("SELECT case_id, route FROM results WHERE run_id=?",
-                                     (result["run_id"],)).fetchall())
-            self.assertEqual(stored, {"bm25": "answer", "quiz": "hint", "door": "abstain",
-                                      "mislabeled": "abstain"})
+            stored = dict(
+                db.execute(
+                    "SELECT case_id, route FROM results WHERE run_id=?", (result["run_id"],)
+                ).fetchall()
+            )
+            self.assertEqual(
+                stored,
+                {"bm25": "answer", "quiz": "hint", "door": "abstain", "mislabeled": "abstain"},
+            )
             answer = db.execute("SELECT answer FROM results WHERE case_id='bm25'").fetchone()[0]
             self.assertIn("[1]", answer)
 

@@ -46,8 +46,15 @@ NOT_HINT = [
 
 
 def hit(locator, body, source_key="lecture-03"):
-    return {"source_key": source_key, "kind": "slides", "title": "Lecture 3", "uri": "",
-            "locator": locator, "ordinal": 1, "body": body}
+    return {
+        "source_key": source_key,
+        "kind": "slides",
+        "title": "Lecture 3",
+        "uri": "",
+        "locator": locator,
+        "ordinal": 1,
+        "body": body,
+    }
 
 
 class HintRouteTest(unittest.TestCase):
@@ -97,9 +104,12 @@ class AbstainRouteTest(unittest.TestCase):
         passages = [hit("p. 7", "BM25 ranks passages by keyword matches.")]
         for route in ("hint", "abstain"):
             with self.subTest(route), patch("rag.search", return_value=passages):
-                result = rag.ask(None, "What is BM25?", 5,
-                                 generator=lambda q, s: {"route": route, "answer": "x [1]",
-                                                         "citation_ids": [1]})
+                result = rag.ask(
+                    None,
+                    "What is BM25?",
+                    5,
+                    generator=lambda q, s: {"route": route, "answer": "x [1]", "citation_ids": [1]},
+                )
                 self.assertEqual(result["route"], route)
                 self.assertEqual(result["citations"], [])
 

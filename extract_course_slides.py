@@ -1,4 +1,5 @@
 """Convert course decks into page-addressable source JSONL."""
+
 import argparse
 from pathlib import Path
 import posixpath
@@ -26,7 +27,11 @@ def read_pages(path):
         drawing_text = "{http://schemas.openxmlformats.org/drawingml/2006/main}t"
         for number, slide in enumerate(presentation.findall("./{*}sldIdLst/{*}sldId"), 1):
             target = targets[slide.attrib[relationship_id]]
-            member = target.lstrip("/") if target.startswith("/") else posixpath.normpath("ppt/" + target)
+            member = (
+                target.lstrip("/")
+                if target.startswith("/")
+                else posixpath.normpath("ppt/" + target)
+            )
             xml = ET.fromstring(archive.read(member))
             yield f"slide {number}", " ".join(item.text or "" for item in xml.iter(drawing_text))
 
@@ -68,9 +73,18 @@ def main():
         if not segments:
             parser.error(f"No usable text extracted from {path.name}")
         print(f"Lecture {number}: {len(segments)}/{len(pages)} pages, {reused} reused OCR pages")
-        records.append({"source_key": path.name, "kind": "slides", "title": path.stem,
-                        "uri": "", "segments": segments})
-    args.output.write_text("".join(stable_json(record) + "\n" for record in records), encoding="utf-8")
+        records.append(
+            {
+                "source_key": path.name,
+                "kind": "slides",
+                "title": path.stem,
+                "uri": "",
+                "segments": segments,
+            }
+        )
+    args.output.write_text(
+        "".join(stable_json(record) + "\n" for record in records), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":

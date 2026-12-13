@@ -20,7 +20,9 @@ class Registry:
         def decorator(cls):
             existing = self._classes.get(name)
             if existing is not None and existing is not cls:
-                raise ValueError(f"{self.kind} type {name!r} is already registered by {existing.__name__}")
+                raise ValueError(
+                    f"{self.kind} type {name!r} is already registered by {existing.__name__}"
+                )
             cls.type_name = name
             self._classes[name] = cls
             return cls
@@ -35,7 +37,9 @@ class Registry:
         name = spec.pop("type", None)
         cls = self._classes.get(name)
         if cls is None:
-            raise ValueError(f"Unknown {self.kind} type {name!r}. Registered: {', '.join(self.names())}")
+            raise ValueError(
+                f"Unknown {self.kind} type {name!r}. Registered: {', '.join(self.names())}"
+            )
         return cls.from_spec(spec) if hasattr(cls, "from_spec") else cls(**spec)
 
     def names(self) -> list[str]:

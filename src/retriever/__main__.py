@@ -45,8 +45,10 @@ def parse_retrievers(value: str) -> list[tuple[str, dict | str]]:
 
 def show(name: str, build, result, full: bool) -> None:
     usage = result.usage
-    print(f"\n=== {name}   (index: {build.chunks} chunks, {build.wall_ms:.0f} ms"
-          f"{f', ${build.usage.cost_usd:.4f}' if build.usage.cost_usd else ''})")
+    print(
+        f"\n=== {name}   (index: {build.chunks} chunks, {build.wall_ms:.0f} ms"
+        f"{f', ${build.usage.cost_usd:.4f}' if build.usage.cost_usd else ''})"
+    )
     for key in ("queries", "hypothetical_document", "warning"):
         if key in result.details:
             print(f"  {key}: {result.details[key]}")
@@ -58,7 +60,9 @@ def show(name: str, build, result, full: bool) -> None:
         print(f"  {hit['rank']:>2}. [{hit['score']:.3f}] {hit['source_key']}  {locator}")
         print(f"      {text}")
     timings = ", ".join(f"{key} {value:.0f}" for key, value in result.timings_ms.items())
-    print(f"  hops {usage.search_hops}, LLM calls {usage.llm_calls}, cost ${usage.cost_usd:.5f}  |  ms: {timings}")
+    print(
+        f"  hops {usage.search_hops}, LLM calls {usage.llm_calls}, cost ${usage.cost_usd:.5f}  |  ms: {timings}"
+    )
 
 
 def main() -> None:
@@ -69,8 +73,11 @@ def main() -> None:
     search.add_argument("question")
     search.add_argument("--corpus", required=True, help="corpus ID from ingest")
     search.add_argument("--db", type=Path, default=ROOT / "course.db")
-    search.add_argument("--retriever", default="bm25,dense-local,hybrid,hybrid-rerank",
-                        help="preset names (comma-separated), 'all', or a JSON spec file")
+    search.add_argument(
+        "--retriever",
+        default="bm25,dense-local,hybrid,hybrid-rerank",
+        help="preset names (comma-separated), 'all', or a JSON spec file",
+    )
     search.add_argument("-k", type=int, default=5)
     search.add_argument("--full", action="store_true", help="print whole chunks")
     search.add_argument("--json", action="store_true", help="machine-readable output")
@@ -94,9 +101,17 @@ def main() -> None:
             build = retriever.build(chunks)
             result = retriever.retrieve(args.question, args.k)
             if args.json:
-                output.append({"name": name, "spec": retriever.spec(), "build": build.__dict__ | {
-                    "usage": build.usage.__dict__}, "hits": result.hits, "usage": result.usage.__dict__,
-                    "timings_ms": result.timings_ms, "details": result.details})
+                output.append(
+                    {
+                        "name": name,
+                        "spec": retriever.spec(),
+                        "build": build.__dict__ | {"usage": build.usage.__dict__},
+                        "hits": result.hits,
+                        "usage": result.usage.__dict__,
+                        "timings_ms": result.timings_ms,
+                        "details": result.details,
+                    }
+                )
             else:
                 show(name, build, result, args.full)
         if args.json:

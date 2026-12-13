@@ -32,9 +32,14 @@ class PipelineRetriever:
     def config(self) -> dict[str, Any]:
         """Run config for evaluate(): the full spec plus the one-time index cost."""
         usage = self.build.usage
-        return {"architecture": "src.retriever", "retriever_name": self.name,
-                "retriever": self.retriever.spec(), "index_wall_ms": self.build.wall_ms,
-                "index_embedding_tokens": usage.embedding_tokens, "index_cost_usd": usage.cost_usd}
+        return {
+            "architecture": "src.retriever",
+            "retriever_name": self.name,
+            "retriever": self.retriever.spec(),
+            "index_wall_ms": self.build.wall_ms,
+            "index_embedding_tokens": usage.embedding_tokens,
+            "index_cost_usd": usage.cost_usd,
+        }
 
 
 def load_spec(value: str) -> tuple[str, str | dict[str, Any]]:
@@ -45,7 +50,9 @@ def load_spec(value: str) -> tuple[str, str | dict[str, Any]]:
     return value, value
 
 
-def build_pipeline_retriever(db: sqlite3.Connection, corpus_id: str, value: str) -> PipelineRetriever:
+def build_pipeline_retriever(
+    db: sqlite3.Connection, corpus_id: str, value: str
+) -> PipelineRetriever:
     name, spec = load_spec(value)
     retriever = create_retriever(spec)
     report = retriever.build(load_chunks(db, corpus_id))

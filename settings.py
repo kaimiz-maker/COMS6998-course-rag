@@ -10,6 +10,7 @@ environment variable; COURSE_RAG_CONFIG=none ignores the file (the unit tests do
 Standard library only, like rag.py; torch_device() and torch_dtype() import torch
 only when a local model asks for them.
 """
+
 import copy
 import os
 from pathlib import Path
@@ -20,20 +21,32 @@ DEFAULT_FILE = ROOT / "config.toml"
 
 # Every setting and its built-in value. Keys missing from the file keep these values.
 DEFAULTS = {
-    "corpus": {"db": "course.db", "captions": "private-course/captions_json",
-               "materials": ["private-course/slides.jsonl"], "chunk_size": "default"},
+    "corpus": {
+        "db": "course.db",
+        "captions": "private-course/captions_json",
+        "materials": ["private-course/slides.jsonl"],
+        "chunk_size": "default",
+    },
     "retrieval": {"retriever": "bm25", "top_k": 5},
     "answer": {"model": "extractive", "prompt": "concise"},
     "openai": {"chat_model": "gpt-4.1-mini", "embedding_model": "text-embedding-3-small"},
     "hardware": {"device": "auto", "dtype": "auto", "threads": 4},
-    "experiments": {"eval": "private-course/eval.jsonl", "split": "dev", "limit": 0,
-                    "chunks": ["default"], "retrievers": ["bm25"], "models": ["extractive"],
-                    "prompts": ["concise"]},
+    "experiments": {
+        "eval": "private-course/eval.jsonl",
+        "split": "dev",
+        "limit": 0,
+        "chunks": ["default"],
+        "retrievers": ["bm25"],
+        "models": ["extractive"],
+        "prompts": ["concise"],
+    },
 }
 # Paths are relative to the settings file's folder ("" means none).
 PATHS = {("corpus", "db"), ("corpus", "captions"), ("corpus", "materials"), ("experiments", "eval")}
-CHOICES = {("experiments", "split"): ("dev", "test"),
-           ("hardware", "dtype"): ("auto", "float32", "float16", "bfloat16")}
+CHOICES = {
+    ("experiments", "split"): ("dev", "test"),
+    ("hardware", "dtype"): ("auto", "float32", "float16", "bfloat16"),
+}
 DEVICE = re.compile(r"auto|cpu|mps|cuda(:\d+)?")
 
 
@@ -62,8 +75,11 @@ def load(path=None):
             raise ValueError(f"Settings file not found: {path}")
     for section, key in PATHS:
         value = settings[section][key]
-        settings[section][key] = [resolve(base, item) for item in value] if isinstance(value, list) \
+        settings[section][key] = (
+            [resolve(base, item) for item in value]
+            if isinstance(value, list)
             else resolve(base, value)
+        )
     settings["file"] = str(path) if path is not None and path.is_file() else None
     return settings
 
@@ -82,11 +98,15 @@ def read_toml(path):
 def merge(settings, data, path):
     for section, values in data.items():
         if section not in DEFAULTS or not isinstance(values, dict):
-            raise ValueError(f"{path}: unknown section [{section}]. Sections: {', '.join(DEFAULTS)}")
+            raise ValueError(
+                f"{path}: unknown section [{section}]. Sections: {', '.join(DEFAULTS)}"
+            )
         for key, value in values.items():
             if key not in DEFAULTS[section]:
-                raise ValueError(f"{path}: unknown setting {key!r} in [{section}]. "
-                                 f"Settings: {', '.join(DEFAULTS[section])}")
+                raise ValueError(
+                    f"{path}: unknown setting {key!r} in [{section}]. "
+                    f"Settings: {', '.join(DEFAULTS[section])}"
+                )
             settings[section][key] = check(section, key, value, path)
     return settings
 
@@ -98,7 +118,9 @@ def check(section, key, value, path):
     name = f"{path}: [{section}] {key}"
     if isinstance(default, list):
         items = value if isinstance(value, list) else [value]
-        if not items or not all(isinstance(item, (str, int)) and not isinstance(item, bool) for item in items):
+        if not items or not all(
+            isinstance(item, (str, int)) and not isinstance(item, bool) for item in items
+        ):
             raise ValueError(f"{name} must be a non-empty list of names")
         return [str(item) for item in items]
     if isinstance(default, int):
@@ -147,8 +169,10 @@ def torch_device(device=None):
             return "cuda"
         return "mps" if mps is not None and mps.is_available() else "cpu"
     if name.startswith("cuda") and not torch.cuda.is_available():
-        raise RuntimeError(f"device = {name!r}, but PyTorch {torch.__version__} can't use a GPU. Install "
-                           "a CUDA build of PyTorch (README, GPU) or set [hardware] device = \"auto\".")
+        raise RuntimeError(
+            f"device = {name!r}, but PyTorch {torch.__version__} can't use a GPU. Install "
+            'a CUDA build of PyTorch (README, GPU) or set [hardware] device = "auto".'
+        )
     if name == "mps" and (mps is None or not mps.is_available()):
         raise RuntimeError("device = 'mps', but Apple's Metal backend isn't available here.")
     return name
@@ -157,9 +181,9 @@ def torch_device(device=None):
 def torch_dtype(device, dtype=None):
     """The weight dtype for a local answer model: `dtype`, else COURSE_RAG_DTYPE, else auto.
     auto: bfloat16 on GPUs that have it natively (compute capability 8.0+, RTX 30xx and newer),
-    float32 everywhere else. On a GTX 1660 Ti (2026-12-06), float16 generated Qwen2.5-0.5B
-    tokens 1.6x slower than float32 (no tensor cores) and changed 1 of 16 answers; float32
-    matched the CPU exactly. Use float16 to fit a model that float32 can't (half the memory)."""
+    float32 everywhere else, which matches CPU answers. float16 halves the memory, so it fits
+    models that float32 can't, but on GPUs without tensor cores it is slower than float32 and
+    can change answers."""
     import torch
 
     name = (dtype or os.environ.get("COURSE_RAG_DTYPE") or "auto").strip().lower()
@@ -178,8 +202,13 @@ def device_info(device):
 
     if device.startswith("cuda"):
         props = torch.cuda.get_device_properties(device)
-        return {"device": device, "gpu": props.name, "gpu_memory_mb": props.total_memory // 2**20,
-                "cuda": torch.version.cuda, "compute_capability": f"{props.major}.{props.minor}"}
+        return {
+            "device": device,
+            "gpu": props.name,
+            "gpu_memory_mb": props.total_memory // 2**20,
+            "cuda": torch.version.cuda,
+            "compute_capability": f"{props.major}.{props.minor}",
+        }
     return {"device": device}
 
 

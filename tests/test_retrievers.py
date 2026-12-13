@@ -16,8 +16,16 @@ import unittest
 import numpy as np
 
 import rag
-from src.retriever import (EMBEDDERS, LLMS, PRESETS, RERANKERS, Usage, create_retriever, get_preset,
-                           load_chunks)
+from src.retriever import (
+    EMBEDDERS,
+    LLMS,
+    PRESETS,
+    RERANKERS,
+    Usage,
+    create_retriever,
+    get_preset,
+    load_chunks,
+)
 from src.retriever.base import Chunk
 from src.retriever.composite import reciprocal_rank_fusion
 
@@ -65,7 +73,9 @@ class ScriptedLLM:
         self.reply = reply
 
     def complete(self, system, user, json_mode=False):
-        return self.reply, Usage(llm_calls=1, llm_input_tokens=10, llm_output_tokens=5, cost_usd=0.001)
+        return self.reply, Usage(
+            llm_calls=1, llm_input_tokens=10, llm_output_tokens=5, cost_usd=0.001
+        )
 
     def spec(self):
         return {"type": "test-llm", "reply": self.reply}
@@ -89,8 +99,12 @@ SPECS = {
     "hybrid": {"type": "hybrid", "retrievers": [{"type": "bm25"}, DENSE]},
     "rerank": {"type": "rerank", "base": {"type": "bm25"}, "reranker": {"type": "test-length"}},
     "multi_query": {"type": "multi_query", "base": {"type": "bm25"}, "llm": {"type": "test-llm"}},
-    "hyde": {"type": "hyde", "base": DENSE, "include_question": False,
-             "llm": {"type": "test-llm", "reply": CHUNKS[3].body}},
+    "hyde": {
+        "type": "hyde",
+        "base": DENSE,
+        "include_question": False,
+        "llm": {"type": "test-llm", "reply": CHUNKS[3].body},
+    },
 }
 
 
@@ -105,9 +119,20 @@ class ContractTest(unittest.TestCase):
                 self.assertEqual(report.chunks, len(CHUNKS))
                 result = retriever.retrieve("What is BM25 keyword ranking?", 3)
                 self.assertTrue(1 <= len(result.hits) <= 3)
-                self.assertEqual([hit["rank"] for hit in result.hits], list(range(1, len(result.hits) + 1)))
+                self.assertEqual(
+                    [hit["rank"] for hit in result.hits], list(range(1, len(result.hits) + 1))
+                )
                 for hit in result.hits:
-                    for key in ("chunk_id", "source_key", "locator", "title", "uri", "ordinal", "body", "score"):
+                    for key in (
+                        "chunk_id",
+                        "source_key",
+                        "locator",
+                        "title",
+                        "uri",
+                        "ordinal",
+                        "body",
+                        "score",
+                    ):
                         self.assertIn(key, hit)
                 self.assertGreaterEqual(result.usage.search_hops, 1)
                 self.assertIn("total", result.timings_ms)
@@ -140,17 +165,36 @@ class ContractTest(unittest.TestCase):
 
 class MethodTest(unittest.TestCase):
     def test_bm25_matches_rag_search(self):
-        with tempfile.TemporaryDirectory() as directory, closing(sqlite3.connect(Path(directory) / "t.db")) as db:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            closing(sqlite3.connect(Path(directory) / "t.db")) as db,
+        ):
             db.row_factory = sqlite3.Row
             db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
-            records = [json.loads(line) for line in (ROOT / "examples/sources.jsonl").read_text(encoding="utf-8").splitlines()]
+            records = [
+                json.loads(line)
+                for line in (ROOT / "examples/sources.jsonl")
+                .read_text(encoding="utf-8")
+                .splitlines()
+            ]
             corpus = rag.ingest(db, records, 12, 2)
             rag.prepare_search(db, corpus)
             retriever = create_retriever("bm25")
             retriever.build(load_chunks(db, corpus))
-            for question in ["What is BM25?", "hybrid dense sparse search", "retrieval recall", "???"]:
-                expected = [(h["source_key"], h["locator"], h["ordinal"]) for h in rag.search(db, question, 5)]
-                got = [(h["source_key"], h["locator"], h["ordinal"]) for h in retriever.retrieve(question, 5).hits]
+            for question in [
+                "What is BM25?",
+                "hybrid dense sparse search",
+                "retrieval recall",
+                "???",
+            ]:
+                expected = [
+                    (h["source_key"], h["locator"], h["ordinal"])
+                    for h in rag.search(db, question, 5)
+                ]
+                got = [
+                    (h["source_key"], h["locator"], h["ordinal"])
+                    for h in retriever.retrieve(question, 5).hits
+                ]
                 self.assertEqual(got, expected, question)
 
     def test_reciprocal_rank_fusion(self):
@@ -184,7 +228,9 @@ class MethodTest(unittest.TestCase):
         self.assertEqual(result.details["queries"][0], "What is BM25?")
         self.assertEqual(result.usage.search_hops, 3)  # original + 2 generated
         self.assertEqual(result.usage.llm_calls, 1)
-        broken = create_retriever({**SPECS["multi_query"], "llm": {"type": "test-llm", "reply": "not json"}})
+        broken = create_retriever(
+            {**SPECS["multi_query"], "llm": {"type": "test-llm", "reply": "not json"}}
+        )
         broken.build(CHUNKS)
         result = broken.retrieve("What is BM25?", 3)
         self.assertEqual(result.details["queries"], ["What is BM25?"])
@@ -207,12 +253,16 @@ class MethodTest(unittest.TestCase):
             self.assertEqual(second.build(CHUNKS).usage.embedding_tokens, 0)
             self.assertEqual(second.embedder.document_calls, 0)
             question = "dense vectors"
-            self.assertEqual([h["chunk_id"] for h in first.retrieve(question, 3).hits],
-                             [h["chunk_id"] for h in second.retrieve(question, 3).hits])
+            self.assertEqual(
+                [h["chunk_id"] for h in first.retrieve(question, 3).hits],
+                [h["chunk_id"] for h in second.retrieve(question, 3).hits],
+            )
 
     def test_openai_components_need_known_price(self):
         with self.assertRaisesRegex(ValueError, "price"):
-            create_retriever({"type": "dense", "embedder": {"type": "openai", "model": "some-new-model"}})
+            create_retriever(
+                {"type": "dense", "embedder": {"type": "openai", "model": "some-new-model"}}
+            )
         spec = {"type": "openai", "model": "some-new-model", "price_per_1m_tokens": 0.05}
         self.assertEqual(create_retriever({"type": "dense", "embedder": spec}).embedder.price, 0.05)
 
@@ -240,35 +290,65 @@ class PipelineTest(unittest.TestCase):
             db.row_factory = sqlite3.Row
             retrieve = build_pipeline_retriever(db, self.corpus, str(spec_file))
             cases = rag.read_jsonl(ROOT / "examples/eval.jsonl")
-            result = rag.evaluate(db, self.corpus, cases, "dev", 5, retrieve, retrieve.name, 0,
-                                  retrieve.config())
+            result = rag.evaluate(
+                db, self.corpus, cases, "dev", 5, retrieve, retrieve.name, 0, retrieve.config()
+            )
             self.assertEqual(result["retrieval"], "hash-hybrid")
-            config = json.loads(db.execute("SELECT config_json FROM runs WHERE id=?",
-                                           (result["run_id"],)).fetchone()[0])
+            config = json.loads(
+                db.execute(
+                    "SELECT config_json FROM runs WHERE id=?", (result["run_id"],)
+                ).fetchone()[0]
+            )
             self.assertEqual(config["architecture"], "src.retriever")
             self.assertEqual(config["retriever"]["type"], "hybrid")
             self.assertNotIn("embedding_model", config)  # MiniLM details belong to --retrieval only
-            hops = [row[0] for row in db.execute("SELECT search_hops FROM results WHERE run_id=?",
-                                                 (result["run_id"],))]
+            hops = [
+                row[0]
+                for row in db.execute(
+                    "SELECT search_hops FROM results WHERE run_id=?", (result["run_id"],)
+                )
+            ]
             self.assertEqual(hops, [2] * len(hops))  # bm25 + dense per question
 
     def test_cli_retriever_flag(self):
         def run(*args, check=True):
-            done = subprocess.run([sys.executable, "rag.py", "--db", str(self.database), *args],
-                                  cwd=ROOT, capture_output=True, text=True, check=check)
+            done = subprocess.run(
+                [sys.executable, "rag.py", "--db", str(self.database), *args],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=check,
+            )
             return json.loads(done.stdout) if check else done
 
         default = run("search", "What is BM25?", "--corpus", self.corpus)
         plugged = run("search", "What is BM25?", "--corpus", self.corpus, "--retriever", "bm25")
-        self.assertEqual([(h["source_key"], h["locator"]) for h in plugged],
-                         [(h["source_key"], h["locator"]) for h in default])
+        self.assertEqual(
+            [(h["source_key"], h["locator"]) for h in plugged],
+            [(h["source_key"], h["locator"]) for h in default],
+        )
         answer = run("ask", "What is BM25?", "--corpus", self.corpus, "--retriever", "bm25")
         self.assertEqual(answer["route"], "answer")
-        result = run("eval", str(ROOT / "examples/eval.jsonl"), "--corpus", self.corpus,
-                     "--retriever", "bm25")
+        result = run(
+            "eval",
+            str(ROOT / "examples/eval.jsonl"),
+            "--corpus",
+            self.corpus,
+            "--retriever",
+            "bm25",
+        )
         self.assertEqual(result["evidence_hit_at_k"], 1.0)
-        both = run("search", "x", "--corpus", self.corpus, "--retriever", "bm25",
-                   "--retrieval", "dense", check=False)
+        both = run(
+            "search",
+            "x",
+            "--corpus",
+            self.corpus,
+            "--retriever",
+            "bm25",
+            "--retrieval",
+            "dense",
+            check=False,
+        )
         self.assertNotEqual(both.returncode, 0)
         self.assertIn("not both", both.stderr)
 

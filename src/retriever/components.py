@@ -66,8 +66,14 @@ def _unit_rows(matrix: np.ndarray) -> np.ndarray:
 class LocalEmbedder:
     """Any sentence-transformers model from Hugging Face, run on this machine. Free; no data leaves it."""
 
-    def __init__(self, model: str = "BAAI/bge-small-en-v1.5", query_prefix: str | None = None,
-                 doc_prefix: str | None = None, batch_size: int = 32, device: str | None = None):
+    def __init__(
+        self,
+        model: str = "BAAI/bge-small-en-v1.5",
+        query_prefix: str | None = None,
+        doc_prefix: str | None = None,
+        batch_size: int = 32,
+        device: str | None = None,
+    ):
         default_query, default_doc = EMBEDDING_PREFIXES.get(model, ("", ""))
         self.model = model
         self.query_prefix = default_query if query_prefix is None else query_prefix
@@ -82,13 +88,22 @@ class LocalEmbedder:
             from sentence_transformers import SentenceTransformer
 
             device = _device(self.device)
-            self._model = _shared_model("embedder", self.model, device,
-                                        lambda: SentenceTransformer(self.model, device=device))
+            self._model = _shared_model(
+                "embedder",
+                self.model,
+                device,
+                lambda: SentenceTransformer(self.model, device=device),
+            )
         return self._model
 
     def _encode(self, texts: list[str]) -> np.ndarray:
-        vectors = self.load().encode(texts, batch_size=self.batch_size, convert_to_numpy=True,
-                                      normalize_embeddings=True, show_progress_bar=len(texts) > 500)
+        vectors = self.load().encode(
+            texts,
+            batch_size=self.batch_size,
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+            show_progress_bar=len(texts) > 500,
+        )
         return _unit_rows(vectors)
 
     def embed_documents(self, texts: list[str]) -> tuple[np.ndarray, Usage]:
@@ -98,20 +113,35 @@ class LocalEmbedder:
         return self._encode([self.query_prefix + text])[0], Usage()
 
     def spec(self) -> dict[str, Any]:
-        return {"type": "local", "model": self.model, "query_prefix": self.query_prefix,
-                "doc_prefix": self.doc_prefix}
+        return {
+            "type": "local",
+            "model": self.model,
+            "query_prefix": self.query_prefix,
+            "doc_prefix": self.doc_prefix,
+        }
 
 
 @EMBEDDERS.register("openai")
 class OpenAIEmbedder:
     """OpenAI embeddings API. Paid, and sends chunk text to OpenAI."""
 
-    def __init__(self, model: str | None = None, price_per_1m_tokens: float | None = None,
-                 dimensions: int | None = None, batch_size: int = 256):
-        model = model or os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip() or "text-embedding-3-small"
+    def __init__(
+        self,
+        model: str | None = None,
+        price_per_1m_tokens: float | None = None,
+        dimensions: int | None = None,
+        batch_size: int = 256,
+    ):
+        model = (
+            model
+            or os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip()
+            or "text-embedding-3-small"
+        )
         if price_per_1m_tokens is None:
             if model not in openai_api.EMBEDDING_PRICES:
-                raise ValueError(f"No known price for {model}; pass price_per_1m_tokens in the spec")
+                raise ValueError(
+                    f"No known price for {model}; pass price_per_1m_tokens in the spec"
+                )
             price_per_1m_tokens = openai_api.EMBEDDING_PRICES[model]
         self.model = model
         self.price = price_per_1m_tokens
@@ -121,11 +151,16 @@ class OpenAIEmbedder:
     def _embed(self, texts: list[str]) -> tuple[np.ndarray, Usage]:
         vectors, usage = [], Usage()
         for start in range(0, len(texts), self.batch_size):
-            payload: dict[str, Any] = {"model": self.model, "input": texts[start:start + self.batch_size]}
+            payload: dict[str, Any] = {
+                "model": self.model,
+                "input": texts[start : start + self.batch_size],
+            }
             if self.dimensions:
                 payload["dimensions"] = self.dimensions
             response = openai_api.post("embeddings", payload)
-            vectors += [item["embedding"] for item in sorted(response["data"], key=lambda d: d["index"])]
+            vectors += [
+                item["embedding"] for item in sorted(response["data"], key=lambda d: d["index"])
+            ]
             tokens = response["usage"]["total_tokens"]
             usage += Usage(embedding_tokens=tokens, cost_usd=tokens * self.price / 1e6)
         return _unit_rows(np.array(vectors)), usage
@@ -150,8 +185,13 @@ class CrossEncoderReranker:
     """A sentence-transformers cross-encoder: reads (question, passage) together, so it
     is more accurate than embeddings but too slow to run over the whole corpus."""
 
-    def __init__(self, model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2", batch_size: int = 32,
-                 max_length: int = 512, device: str | None = None):
+    def __init__(
+        self,
+        model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        batch_size: int = 32,
+        max_length: int = 512,
+        device: str | None = None,
+    ):
         self.model = model
         self.batch_size = batch_size
         self.max_length = max_length
@@ -165,15 +205,19 @@ class CrossEncoderReranker:
 
             device = _device(self.device)
             self._model = _shared_model(
-                "cross_encoder", f"{self.model}@{self.max_length}", device,
-                lambda: CrossEncoder(self.model, max_length=self.max_length, device=device))
+                "cross_encoder",
+                f"{self.model}@{self.max_length}",
+                device,
+                lambda: CrossEncoder(self.model, max_length=self.max_length, device=device),
+            )
         return self._model
 
     def score(self, query: str, texts: list[str]) -> tuple[list[float], Usage]:
         if not texts:
             return [], Usage()
-        scores = self.load().predict([(query, text) for text in texts], batch_size=self.batch_size,
-                                     show_progress_bar=False)
+        scores = self.load().predict(
+            [(query, text) for text in texts], batch_size=self.batch_size, show_progress_bar=False
+        )
         return [float(score) for score in np.asarray(scores).reshape(-1)], Usage()
 
     def spec(self) -> dict[str, Any]:
@@ -193,8 +237,13 @@ class LocalChat:
     transformers. Free, and no data leaves the machine. Greedy decoding, so answers repeat
     exactly. json_mode is ignored: small local models don't support constrained JSON."""
 
-    def __init__(self, model: str = QWEN_MODEL, revision: str | None = None, max_new_tokens: int = 192,
-                 device: str | None = None):
+    def __init__(
+        self,
+        model: str = QWEN_MODEL,
+        revision: str | None = None,
+        max_new_tokens: int = 192,
+        device: str | None = None,
+    ):
         self.model = model
         self.revision = revision or (QWEN_REVISION if model == QWEN_MODEL else None)
         self.max_new_tokens = max_new_tokens
@@ -205,8 +254,9 @@ class LocalChat:
         """Download the model on first use, then load it once per process."""
         if self._model is None:
             device = _device(self.device)
-            self._model = _shared_model("llm", f"{self.model}@{self.revision}", device,
-                                        lambda: self._load(device))
+            self._model = _shared_model(
+                "llm", f"{self.model}@{self.revision}", device, lambda: self._load(device)
+            )
         return self._model
 
     def _load(self, device: str):
@@ -215,15 +265,20 @@ class LocalChat:
 
         from settings import torch_dtype  # the project root's settings.py
 
-        options = {"repo_id": self.model, "revision": self.revision, "cache_dir": MODEL_CACHE,
-                   "allow_patterns": ["*.json", "*.safetensors", "*.txt", "*.model"]}
+        options = {
+            "repo_id": self.model,
+            "revision": self.revision,
+            "cache_dir": MODEL_CACHE,
+            "allow_patterns": ["*.json", "*.safetensors", "*.txt", "*.model"],
+        }
         try:
             path = snapshot_download(**options, local_files_only=True)
         except Exception:  # not cached yet (the exception type varies between hub versions)
             path = snapshot_download(**options)
         tokenizer = AutoTokenizer.from_pretrained(path)
-        model = AutoModelForCausalLM.from_pretrained(path, use_safetensors=True,
-                                                     dtype=torch_dtype(device)).to(device)
+        model = AutoModelForCausalLM.from_pretrained(
+            path, use_safetensors=True, dtype=torch_dtype(device)
+        ).to(device)
         model.generation_config.update(do_sample=False, temperature=None, top_p=None, top_k=None)
         # One lock per loaded model: the website may call it from several sessions at once.
         return tokenizer, model.eval(), threading.Lock()
@@ -236,15 +291,22 @@ class LocalChat:
         # would use up max_new_tokens; chat templates without the switch ignore it.
         prompt = tokenizer.apply_chat_template(
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
         inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
         with lock, torch.inference_mode():
             output = model.generate(**inputs, max_new_tokens=self.max_new_tokens)
-        new_tokens = output[0, inputs["input_ids"].shape[1]:]
+        new_tokens = output[0, inputs["input_ids"].shape[1] :]
         text = tokenizer.decode(new_tokens, skip_special_tokens=True)
-        text = re.sub(r"^\s*<think>.*?</think>", "", text, flags=re.S).strip()  # an empty think block
-        return text, Usage(llm_calls=1, llm_input_tokens=int(inputs["input_ids"].shape[1]),
-                           llm_output_tokens=int(new_tokens.shape[0]))
+        # Drop an empty think block.
+        text = re.sub(r"^\s*<think>.*?</think>", "", text, flags=re.S).strip()
+        return text, Usage(
+            llm_calls=1,
+            llm_input_tokens=int(inputs["input_ids"].shape[1]),
+            llm_output_tokens=int(new_tokens.shape[0]),
+        )
 
     def spec(self) -> dict[str, Any]:
         spec = {"type": "local", "model": self.model, "max_new_tokens": self.max_new_tokens}
@@ -255,13 +317,20 @@ class LocalChat:
 
 @LLMS.register("openai")
 class OpenAIChat:
-    def __init__(self, model: str | None = None, input_price_per_1m: float | None = None,
-                 output_price_per_1m: float | None = None, temperature: float | None = 0):
+    def __init__(
+        self,
+        model: str | None = None,
+        input_price_per_1m: float | None = None,
+        output_price_per_1m: float | None = None,
+        temperature: float | None = 0,
+    ):
         model = model or os.environ.get("OPENAI_MODEL", "").strip() or "gpt-4.1-mini"
         if input_price_per_1m is None or output_price_per_1m is None:
             if model not in openai_api.CHAT_PRICES:
-                raise ValueError(f"No known price for {model}; pass input_price_per_1m and "
-                                 "output_price_per_1m in the spec")
+                raise ValueError(
+                    f"No known price for {model}; pass input_price_per_1m and "
+                    "output_price_per_1m in the spec"
+                )
             input_price_per_1m, output_price_per_1m = openai_api.CHAT_PRICES[model]
         self.model = model
         self.input_price = input_price_per_1m
@@ -286,9 +355,15 @@ class OpenAIChat:
         except (KeyError, IndexError, TypeError) as exc:
             raise ValueError("Unexpected OpenAI chat response") from exc
         cost = (tokens_in * self.input_price + tokens_out * self.output_price) / 1e6
-        return text, Usage(llm_calls=1, llm_input_tokens=tokens_in, llm_output_tokens=tokens_out,
-                           cost_usd=cost)
+        return text, Usage(
+            llm_calls=1, llm_input_tokens=tokens_in, llm_output_tokens=tokens_out, cost_usd=cost
+        )
 
     def spec(self) -> dict[str, Any]:
-        return {"type": "openai", "model": self.model, "input_price_per_1m": self.input_price,
-                "output_price_per_1m": self.output_price, "temperature": self.temperature}
+        return {
+            "type": "openai",
+            "model": self.model,
+            "input_price_per_1m": self.input_price,
+            "output_price_per_1m": self.output_price,
+            "temperature": self.temperature,
+        }

@@ -92,7 +92,9 @@ class CaptionsToJsonTest(unittest.TestCase):
         doc, warnings = convert(self.write("2099-01-01.txt", SRT.replace("\n", "\r\n")))
         self.assertEqual(warnings, [])
         self.assertEqual(doc["source_key"], "lecture-video-2099-01-01")
-        self.assertEqual((doc["kind"], doc["date"], doc["caption_count"]), ("transcript", "2099-01-01", 4))
+        self.assertEqual(
+            (doc["kind"], doc["date"], doc["caption_count"]), ("transcript", "2099-01-01", 4)
+        )
         self.assertIsNone(doc["video_id"])
         self.assertEqual(doc["uri"], "")
 
@@ -114,11 +116,14 @@ class CaptionsToTextTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "2099-01-01.txt"
             path.write_text(SRT, encoding="utf-8")
-            self.assertEqual(caption_lines(path), [
-                "Today we cover attention. Queries, keys and values.",
-                "Each head learns its own projection.",
-                "Next, positional encodings.",
-            ])
+            self.assertEqual(
+                caption_lines(path),
+                [
+                    "Today we cover attention. Queries, keys and values.",
+                    "Each head learns its own projection.",
+                    "Next, positional encodings.",
+                ],
+            )
 
 
 class CaptionsToSourcesTest(unittest.TestCase):
@@ -128,18 +133,29 @@ class CaptionsToSourcesTest(unittest.TestCase):
 
     def test_windows_group_by_length(self):
         cues = parse_srt(SRT, "lecture.txt")
-        self.assertEqual(list(windows(cues, 60)), [
-            (4, 40, "Today we cover attention. Queries, keys and values. Each head learns its own projection."),
-            (65.25, 72, "Next, positional encodings."),
-        ])
+        self.assertEqual(
+            list(windows(cues, 60)),
+            [
+                (
+                    4,
+                    40,
+                    "Today we cover attention. Queries, keys and values. Each head learns its own projection.",
+                ),
+                (65.25, 72, "Next, positional encodings."),
+            ],
+        )
         self.assertEqual([w[:2] for w in windows(cues, 20)], [(4, 10.5), (31, 40), (65.25, 72)])
         self.assertEqual(len(list(windows(cues, 600))), 1)
 
     def test_windows_clamp_overlong_captions(self):
-        cues = [cue(1, 0, 900, "A caption Panopto stretched over 15 minutes."),
-                cue(2, 5, 8, "The next caption.")]
-        self.assertEqual(list(windows(cues, 60)),
-                         [(0, 8, "A caption Panopto stretched over 15 minutes. The next caption.")])
+        cues = [
+            cue(1, 0, 900, "A caption Panopto stretched over 15 minutes."),
+            cue(2, 5, 8, "The next caption."),
+        ]
+        self.assertEqual(
+            list(windows(cues, 60)),
+            [(0, 8, "A caption Panopto stretched over 15 minutes. The next caption.")],
+        )
 
     def test_windows_skip_empty_captions(self):
         self.assertEqual(list(windows([cue(1, 0, 2, "  "), cue(2, 2, 3, "")], 60)), [])
@@ -155,22 +171,41 @@ class CaptionsToSourcesTest(unittest.TestCase):
             jsonl = folder / "transcripts.jsonl"
 
             def run(*args):
-                done = subprocess.run([sys.executable, *args], cwd=ROOT,
-                                      capture_output=True, text=True, encoding="utf-8")
+                done = subprocess.run(
+                    [sys.executable, *args],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                )
                 self.assertEqual(done.returncode, 0, done.stderr)
                 return done.stdout
 
-            run("-m", "utils.captions_to_sources", "--src", str(folder), "--out", str(jsonl), "--window", "20")
+            run(
+                "-m",
+                "utils.captions_to_sources",
+                "--src",
+                str(folder),
+                "--out",
+                str(jsonl),
+                "--window",
+                "20",
+            )
             record = json.loads(jsonl.read_text(encoding="utf-8"))
             self.assertEqual(record["source_key"], "lecture-video-2099-01-01")
-            self.assertEqual([s["locator"] for s in record["segments"]],
-                             ["00:00:04–00:00:10", "00:00:31–00:00:40", "00:01:05–00:01:12"])
+            self.assertEqual(
+                [s["locator"] for s in record["segments"]],
+                ["00:00:04–00:00:10", "00:00:31–00:00:40", "00:01:05–00:01:12"],
+            )
 
             database = str(folder / "t.db")
             run("rag.py", "--db", database, "init")
             corpus = json.loads(run("rag.py", "--db", database, "ingest", str(jsonl)))["corpus_id"]
-            hits = json.loads(run("rag.py", "--db", database, "search", "positional encodings",
-                                  "--corpus", corpus))
+            hits = json.loads(
+                run(
+                    "rag.py", "--db", database, "search", "positional encodings", "--corpus", corpus
+                )
+            )
             self.assertEqual(hits[0]["locator"], "00:01:05–00:01:12")
 
 

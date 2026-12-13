@@ -34,13 +34,19 @@ def caption_lines(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Strip SRT captions down to plain text.")
-    parser.add_argument("--src", type=Path, default=CAPTIONS_DIR, help="folder of caption .txt files")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output folder for text files")
+    parser.add_argument(
+        "--src", type=Path, default=CAPTIONS_DIR, help="folder of caption .txt files"
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output folder for text files"
+    )
     args = parser.parse_args()
 
     files = sorted(args.src.glob("*.txt"))
     if not files:
-        sys.exit(f"No caption .txt files in {args.src}. Run python -m utils.captions_crawler first.")
+        sys.exit(
+            f"No caption .txt files in {args.src}. Run python -m utils.captions_crawler first."
+        )
     args.out.mkdir(parents=True, exist_ok=True)
 
     failed = 0

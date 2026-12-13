@@ -1,4 +1,4 @@
-"""Named configurations for the retrievers in the plan (R0-R6).
+"""Named configurations for the retrievers.
 
 Any preset can be copied and edited as a JSON spec, e.g. to swap the embedding
 model or reranker, without touching code.
@@ -19,13 +19,13 @@ CROSS_ENCODER = {"type": "cross_encoder", "model": "cross-encoder/ms-marco-MiniL
 CHAT = {"type": "openai"}
 
 PRESETS: dict[str, dict[str, Any]] = {
-    "bm25": BM25,                                                                    # R0
-    "dense-local": DENSE_LOCAL,                                                      # R1
-    "dense-openai": DENSE_OPENAI,                                                    # R2
-    "hybrid": HYBRID,                                                                # R3
-    "hybrid-rerank": {"type": "rerank", "base": HYBRID, "reranker": CROSS_ENCODER},  # R4
-    "multi-query": {"type": "multi_query", "base": HYBRID, "llm": CHAT, "n": 3},     # R5
-    "hyde": {"type": "hyde", "base": DENSE_LOCAL, "llm": CHAT},                      # R6
+    "bm25": BM25,
+    "dense-local": DENSE_LOCAL,
+    "dense-openai": DENSE_OPENAI,
+    "hybrid": HYBRID,
+    "hybrid-rerank": {"type": "rerank", "base": HYBRID, "reranker": CROSS_ENCODER},
+    "multi-query": {"type": "multi_query", "base": HYBRID, "llm": CHAT, "n": 3},
+    "hyde": {"type": "hyde", "base": DENSE_LOCAL, "llm": CHAT},
 }
 
 # Presets that send data to OpenAI and need OPENAI_API_KEY.

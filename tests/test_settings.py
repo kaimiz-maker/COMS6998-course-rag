@@ -52,16 +52,22 @@ class LoadTest(unittest.TestCase):
         self.assertIsNone(config["file"])
         self.assertEqual(config["retrieval"], settings.DEFAULTS["retrieval"])
         self.assertEqual(Path(config["corpus"]["db"]), ROOT / "course.db")
-        self.assertEqual(settings.config_path(), None)  # tests/__init__.py sets COURSE_RAG_CONFIG=none
+        # tests/__init__.py sets COURSE_RAG_CONFIG=none
+        self.assertEqual(settings.config_path(), None)
 
     def test_values_are_merged_and_coerced(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = write(directory, '[corpus]\ndb = "x.db"\ncaptions = ""\nmaterials = "a.jsonl"\n'
-                                    'chunk_size = 512\n[experiments]\nchunks = ["default", 256]\n')
+            path = write(
+                directory,
+                '[corpus]\ndb = "x.db"\ncaptions = ""\nmaterials = "a.jsonl"\n'
+                'chunk_size = 512\n[experiments]\nchunks = ["default", 256]\n',
+            )
             config = settings.load(path)
             self.assertEqual(Path(config["corpus"]["db"]), Path(directory).resolve() / "x.db")
             self.assertEqual(config["corpus"]["captions"], "")
-            self.assertEqual(config["corpus"]["materials"], [str(Path(directory).resolve() / "a.jsonl")])
+            self.assertEqual(
+                config["corpus"]["materials"], [str(Path(directory).resolve() / "a.jsonl")]
+            )
             self.assertEqual(config["corpus"]["chunk_size"], "512")
             self.assertEqual(config["experiments"]["chunks"], ["default", "256"])
             self.assertEqual(config["retrieval"]["top_k"], 5)  # untouched default
@@ -77,7 +83,11 @@ class LoadTest(unittest.TestCase):
                 ("[experiments]\nmodels = []\n", "non-empty list"),
                 ('[hardware]\ndevice = "gpu"\n', "auto, cpu, cuda"),
                 ('[hardware]\ndtype = "int8"\n', "one of auto, float32"),
-                ("[experiments]\nthreads = 4\n", "unknown setting 'threads'"),  # moved to [hardware]
+                # threads moved to [hardware]
+                (
+                    "[experiments]\nthreads = 4\n",
+                    "unknown setting 'threads'",
+                ),
                 ("[retrieval\n", "config.toml"),
             ]:
                 with self.subTest(text), self.assertRaisesRegex(ValueError, message):
@@ -98,9 +108,15 @@ class LoadTest(unittest.TestCase):
 def fake_torch(cuda=False, capability=(7, 5), mps=False):
     """Enough of torch for settings.torch_device/torch_dtype, so CI needs no PyTorch."""
     return types.SimpleNamespace(
-        __version__="0.0+fake", float32="float32", float16="float16", bfloat16="bfloat16",
-        cuda=types.SimpleNamespace(is_available=lambda: cuda, get_device_capability=lambda device: capability),
-        backends=types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: mps)))
+        __version__="0.0+fake",
+        float32="float32",
+        float16="float16",
+        bfloat16="bfloat16",
+        cuda=types.SimpleNamespace(
+            is_available=lambda: cuda, get_device_capability=lambda device: capability
+        ),
+        backends=types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: mps)),
+    )
 
 
 class DeviceTest(unittest.TestCase):
@@ -128,8 +144,10 @@ class DeviceTest(unittest.TestCase):
             self.device("mps")
 
     def test_dtype_setting(self):
-        with patch.dict(sys.modules, {"torch": fake_torch(cuda=True)}), \
-                patch.dict(os.environ, {"COURSE_RAG_DTYPE": "float32"}):
+        with (
+            patch.dict(sys.modules, {"torch": fake_torch(cuda=True)}),
+            patch.dict(os.environ, {"COURSE_RAG_DTYPE": "float32"}),
+        ):
             self.assertEqual(settings.torch_dtype("cuda"), "float32")
 
     def test_settings_export_device(self):
@@ -149,7 +167,9 @@ class CommandsUseSettingsTest(unittest.TestCase):
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
-        self.path = write(self.directory.name, f'''
+        self.path = write(
+            self.directory.name,
+            f"""
 [corpus]
 db = "course.db"
 captions = ""
@@ -162,14 +182,21 @@ chunks = ["default", 64]
 models = ["extractive"]
 prompts = ["few-shot"]
 limit = 2
-''')
+""",
+        )
 
     def tearDown(self):
         self.directory.cleanup()
 
     def run_rag(self, *args, env=None):
-        done = subprocess.run([sys.executable, "rag.py", *args], cwd=ROOT, capture_output=True, text=True,
-                              encoding="utf-8", env={**os.environ, **(env or {})})
+        done = subprocess.run(
+            [sys.executable, "rag.py", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, **(env or {})},
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout), done.stderr
 
@@ -178,7 +205,9 @@ limit = 2
         self.assertEqual(len(hits), 2)  # top_k from the file (3 chunks match)
         self.assertIn("chunk size default", log)
         self.assertTrue((Path(self.directory.name) / "course.db").is_file())  # db from the file
-        flagged, _ = self.run_rag("--config", str(self.path), "search", "What is retrieval?", "--top-k", "1")
+        flagged, _ = self.run_rag(
+            "--config", str(self.path), "search", "What is retrieval?", "--top-k", "1"
+        )
         self.assertEqual(len(flagged), 1)  # a flag beats the file
         answer, _ = self.run_rag("ask", "What is BM25?", env={"COURSE_RAG_CONFIG": str(self.path)})
         self.assertEqual(answer["route"], "answer")
@@ -186,8 +215,12 @@ limit = 2
 
     def test_bad_settings_stop_the_command(self):
         bad = write(self.directory.name, "[retrieval]\ntopk = 3\n")
-        done = subprocess.run([sys.executable, "rag.py", "--config", str(bad), "search", "x"], cwd=ROOT,
-                              capture_output=True, text=True)
+        done = subprocess.run(
+            [sys.executable, "rag.py", "--config", str(bad), "search", "x"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("unknown setting 'topk'", done.stderr)
 
@@ -200,10 +233,14 @@ limit = 2
 
     def test_experiments_defaults_come_from_the_file(self):
         with patch.dict(os.environ):
-            _, args, config = experiments.parse_args(["--config", str(self.path), "--prompts", "concise"])
+            _, args, config = experiments.parse_args(
+                ["--config", str(self.path), "--prompts", "concise"]
+            )
         self.assertEqual(config["file"], str(self.path))
-        self.assertEqual((args.chunks, args.models, args.limit, args.top_k), (["default", "64"],
-                                                                              ["extractive"], 2, 2))
+        self.assertEqual(
+            (args.chunks, args.models, args.limit, args.top_k),
+            (["default", "64"], ["extractive"], 2, 2),
+        )
         self.assertEqual(args.prompts, ["concise"])  # a flag beats the file
         self.assertEqual(args.captions, "none")
         self.assertEqual(args.db, Path(self.directory.name).resolve() / "course.db")

@@ -63,17 +63,30 @@ def main():
     records = []
     for path in files:
         doc = json.loads(path.read_text(encoding="utf-8"))
-        segments = [{"locator": f"{clock(start)}–{clock(end)}", "text": text}
-                    for start, end, text in windows(doc["captions"], args.window)]
-        records.append({"source_key": doc["source_key"], "kind": "transcript",
-                        "title": f"Lecture recording {doc['date']}", "uri": doc["uri"], "segments": segments})
+        segments = [
+            {"locator": f"{clock(start)}–{clock(end)}", "text": text}
+            for start, end, text in windows(doc["captions"], args.window)
+        ]
+        records.append(
+            {
+                "source_key": doc["source_key"],
+                "kind": "transcript",
+                "title": f"Lecture recording {doc['date']}",
+                "uri": doc["uri"],
+                "segments": segments,
+            }
+        )
         words = sum(len(s["text"].split()) for s in segments)
-        print(f"{path.name}: {len(segments)} windows, {words / max(len(segments), 1):.0f} words per window")
+        print(
+            f"{path.name}: {len(segments)} windows, {words / max(len(segments), 1):.0f} words per window"
+        )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as out:
         for record in records:
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
-    print(f"\n{len(records)} lectures -> {args.out.relative_to(ROOT) if args.out.resolve().is_relative_to(ROOT) else args.out}")
+    print(
+        f"\n{len(records)} lectures -> {args.out.relative_to(ROOT) if args.out.resolve().is_relative_to(ROOT) else args.out}"
+    )
 
 
 if __name__ == "__main__":

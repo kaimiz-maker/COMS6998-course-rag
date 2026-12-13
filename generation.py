@@ -10,6 +10,7 @@ answers can also drive the multi-query and HyDE retrievers. Every prompt shares 
 plain-text reply contract, so the same prompt runs unchanged on every model:
 an answer with [n] citation markers, or exactly INSUFFICIENT.
 """
+
 import re
 import time
 
@@ -39,17 +40,23 @@ FEW_SHOT_EXAMPLE = (
 # Named system prompts. Add a variant here and pass its name to experiments.py --prompts.
 PROMPTS = {
     # The website's local QLoRA tutor prompt (local_tutor.py), with the shared contract.
-    "concise": ("You are a course tutor. Use only the numbered excerpts. Give a direct one- or "
-                "two-sentence answer in your own words. " + CONTRACT),
+    "concise": (
+        "You are a course tutor. Use only the numbered excerpts. Give a direct one- or "
+        "two-sentence answer in your own words. " + CONTRACT
+    ),
     # The rules of rag.generate_answer's OpenAI prompt, in the plain-text format.
-    "grounded": ("You are a course tutor answering from lecture slides and noisy auto-generated "
-                 "lecture captions. Start with a direct answer in the language of the question, then "
-                 "explain briefly in your own words, using only facts the excerpts support. Combine "
-                 "sources when useful, and if they conflict in a way that matters, say so. Place each "
-                 "citation right after the claim it supports. " + CONTRACT),
+    "grounded": (
+        "You are a course tutor answering from lecture slides and noisy auto-generated "
+        "lecture captions. Start with a direct answer in the language of the question, then "
+        "explain briefly in your own words, using only facts the excerpts support. Combine "
+        "sources when useful, and if they conflict in a way that matters, say so. Place each "
+        "citation right after the claim it supports. " + CONTRACT
+    ),
     # concise plus two worked examples: one answer and one refusal.
-    "few-shot": ("You are a course tutor. Use only the numbered excerpts. Give a direct one- or "
-                 "two-sentence answer in your own words. " + CONTRACT + "\n\n" + FEW_SHOT_EXAMPLE),
+    "few-shot": (
+        "You are a course tutor. Use only the numbered excerpts. Give a direct one- or "
+        "two-sentence answer in your own words. " + CONTRACT + "\n\n" + FEW_SHOT_EXAMPLE
+    ),
 }
 
 
@@ -61,11 +68,13 @@ def model_spec(name):
         return {"type": "local", "model": model or QWEN_MODEL}
     if kind == "openai":
         return {"type": "openai", **({"model": model} if model else {})}
-    raise ValueError(f"Unknown model {name!r}: use qwen, qwen:<Hugging Face ID>, openai or openai:<model ID>")
+    raise ValueError(
+        f"Unknown model {name!r}: use qwen, qwen:<Hugging Face ID>, openai or openai:<model ID>"
+    )
 
 
 def render(question, sources):
-    excerpts = "\n".join(f'[{source["id"]}] {source["body"]}' for source in sources)
+    excerpts = "\n".join(f"[{source['id']}] {source['body']}" for source in sources)
     return f"Question: {question}\n\nExcerpts:\n{excerpts}"
 
 
@@ -74,7 +83,11 @@ def parse_reply(text):
     INSUFFICIENT as the first or the last word means abstain: Qwen3.5-2B often explains why
     it can't answer and then ends with INSUFFICIENT."""
     text = text.strip()
-    if not text or re.match(r"\W*INSUFFICIENT\b", text, re.I) or re.search(r"\bINSUFFICIENT\W*$", text):
+    if (
+        not text
+        or re.match(r"\W*INSUFFICIENT\b", text, re.I)
+        or re.search(r"\bINSUFFICIENT\W*$", text)
+    ):
         return {"route": "abstain"}
     ids = list(dict.fromkeys(int(n) for n in re.findall(r"\[(\d+)\]", text)))
     return {"route": "answer", "answer": text, "citation_ids": ids}
@@ -99,9 +112,12 @@ class Generator:
     def __call__(self, question, sources):
         wall, cpu = time.perf_counter(), time.process_time()
         reply, usage = self.llm.complete(PROMPTS[self.prompt], render(question, sources))
-        self.last = {"reply": reply, "usage": usage or Usage(),
-                     "wall_ms": (time.perf_counter() - wall) * 1000,
-                     "cpu_ms": (time.process_time() - cpu) * 1000}
+        self.last = {
+            "reply": reply,
+            "usage": usage or Usage(),
+            "wall_ms": (time.perf_counter() - wall) * 1000,
+            "cpu_ms": (time.process_time() - cpu) * 1000,
+        }
         return parse_reply(reply)
 
     def spec(self):

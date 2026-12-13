@@ -55,14 +55,16 @@ def parse_srt(text, name):
         timing = TIMING.fullmatch(lines[1].strip())
         if not timing:
             raise ValueError(f"{where}: expected 'HH:MM:SS,mmm --> HH:MM:SS,mmm', got {lines[1]!r}")
-        cues.append({
-            "index": int(lines[0]),
-            "start": timing["start"],
-            "end": timing["end"],
-            "start_seconds": to_seconds(timing["start"]),
-            "end_seconds": to_seconds(timing["end"]),
-            "text": "\n".join(lines[2:]),
-        })
+        cues.append(
+            {
+                "index": int(lines[0]),
+                "start": timing["start"],
+                "end": timing["end"],
+                "start_seconds": to_seconds(timing["start"]),
+                "end_seconds": to_seconds(timing["end"]),
+                "text": "\n".join(lines[2:]),
+            }
+        )
     return cues
 
 
@@ -113,13 +115,19 @@ def convert(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Convert Panopto SRT captions to JSON.")
-    parser.add_argument("--src", type=Path, default=CAPTIONS_DIR, help="folder of caption .txt files")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output folder for .json files")
+    parser.add_argument(
+        "--src", type=Path, default=CAPTIONS_DIR, help="folder of caption .txt files"
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output folder for .json files"
+    )
     args = parser.parse_args()
 
     files = sorted(args.src.glob("*.txt"))
     if not files:
-        sys.exit(f"No caption .txt files in {args.src}. Run python -m utils.captions_crawler first.")
+        sys.exit(
+            f"No caption .txt files in {args.src}. Run python -m utils.captions_crawler first."
+        )
     args.out.mkdir(parents=True, exist_ok=True)
 
     failed = 0
@@ -131,7 +139,9 @@ def main():
             failed += 1
             continue
         out = args.out / f"{path.stem}.json"
-        out.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        out.write_text(
+            json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+        )
         note = "" if doc["video_id"] else "  (no video ID in captions_crawler.py, uri left empty)"
         shown = out.relative_to(ROOT) if out.resolve().is_relative_to(ROOT) else out
         print(f"saved  {path.name}  {doc['caption_count']} captions -> {shown}{note}")

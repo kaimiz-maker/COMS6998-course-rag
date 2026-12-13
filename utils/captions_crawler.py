@@ -89,7 +89,9 @@ def main():
     load_env()
     cookie = os.environ.get("PANOPTO_COOKIE", "").strip()
     if not cookie:
-        sys.exit("PANOPTO_COOKIE is not set. See the instructions at the top of utils/captions_crawler.py.")
+        sys.exit(
+            "PANOPTO_COOKIE is not set. See the instructions at the top of utils/captions_crawler.py."
+        )
 
     args.out.mkdir(parents=True, exist_ok=True)
     saved, skipped, failed = 0, 0, []
@@ -117,7 +119,9 @@ def main():
 
     print(f"\n{saved} saved, {skipped} skipped, {len(failed)} failed")
     if failed and not saved and not skipped:
-        print("Every request failed: the cookie is most likely expired. Copy a fresh one into .env.")
+        print(
+            "Every request failed: the cookie is most likely expired. Copy a fresh one into .env."
+        )
     sys.exit(1 if failed else 0)
 
 

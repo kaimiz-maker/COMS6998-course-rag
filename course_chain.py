@@ -1,4 +1,5 @@
 """Compose candidate retrieval and evidence selection with LangChain."""
+
 import re
 
 
@@ -12,9 +13,16 @@ def evidence_chain(retrieve):
     def select(value):
         request, hits = value
         if request["query"].endswith("BPE tokenizer vocabulary token IDs."):
-            hits = sorted(hits, key=lambda hit: not re.search(
-                r"tokenize with BPE.*vocab(?:ulary)? (?:indices|IDs)", hit["body"], re.I,
-            ))
+            hits = sorted(
+                hits,
+                key=lambda hit: (
+                    not re.search(
+                        r"tokenize with BPE.*vocab(?:ulary)? (?:indices|IDs)",
+                        hit["body"],
+                        re.I,
+                    )
+                ),
+            )
         selected = []
         seen = set()
         for hit in hits:

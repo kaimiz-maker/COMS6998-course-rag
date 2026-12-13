@@ -1,4 +1,5 @@
 """Local Qwen inference with an optional QLoRA adapter."""
+
 from pathlib import Path
 import re
 from threading import Lock
@@ -14,9 +15,11 @@ SYSTEM = (
 
 
 def prompt_messages(question, sources):
-    excerpts = "\n".join(f'[{source["id"]}] {source["body"]}' for source in sources)
-    return [{"role": "system", "content": SYSTEM},
-            {"role": "user", "content": f"Question: {question}\n\nExcerpts:\n{excerpts}"}]
+    excerpts = "\n".join(f"[{source['id']}] {source['body']}" for source in sources)
+    return [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": f"Question: {question}\n\nExcerpts:\n{excerpts}"},
+    ]
 
 
 def load_base(cache, quantized=False):
@@ -24,16 +27,28 @@ def load_base(cache, quantized=False):
     from huggingface_hub import hf_hub_download
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-    model_dir = Path(hf_hub_download(BASE_MODEL, "config.json", revision=BASE_REVISION,
-                                     cache_dir=cache, local_files_only=True)).parent
+    model_dir = Path(
+        hf_hub_download(
+            BASE_MODEL,
+            "config.json",
+            revision=BASE_REVISION,
+            cache_dir=cache,
+            local_files_only=True,
+        )
+    ).parent
     options = {"local_files_only": True}
     if quantized:
         if not torch.cuda.is_available():
             raise RuntimeError("QLoRA training requires CUDA-enabled PyTorch and a supported GPU.")
-        options.update(device_map={"": 0}, quantization_config=BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_quant_type="nf4",
-            bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
-        ))
+        options.update(
+            device_map={"": 0},
+            quantization_config=BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=torch.bfloat16,
+            ),
+        )
     tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(model_dir, use_safetensors=True, **options)
     return tokenizer, model
@@ -58,13 +73,16 @@ class LocalTutor:
 
     def __call__(self, question, sources):
         prompt = self.tokenizer.apply_chat_template(
-            prompt_messages(question, sources), tokenize=False, add_generation_prompt=True,
+            prompt_messages(question, sources),
+            tokenize=False,
+            add_generation_prompt=True,
         )
         tokens = self.tokenizer(prompt, return_tensors="pt").to(self.device)
         with self.lock, self.torch.inference_mode():
             output = self.model.generate(**tokens, max_new_tokens=100, do_sample=False)
-        answer = self.tokenizer.decode(output[0, tokens.input_ids.shape[1]:],
-                                       skip_special_tokens=True).strip()
+        answer = self.tokenizer.decode(
+            output[0, tokens.input_ids.shape[1] :], skip_special_tokens=True
+        ).strip()
         if answer == "INSUFFICIENT":
             return {"route": "abstain"}
         ids = [int(item) for item in re.findall(r"\[(\d+)\]", answer)]
