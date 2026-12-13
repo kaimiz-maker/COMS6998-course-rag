@@ -74,6 +74,7 @@ def model_spec(name):
 
 
 def render(question, sources):
+    """The user message: the question and the numbered excerpts."""
     excerpts = "\n".join(f"[{source['id']}] {source['body']}" for source in sources)
     return f"Question: {question}\n\nExcerpts:\n{excerpts}"
 

@@ -30,7 +30,7 @@ from pathlib import Path
 import platform
 import re
 import sqlite3
-from statistics import mean, median, quantiles
+from statistics import mean, quantiles
 import subprocess
 import sys
 import time
@@ -41,8 +41,10 @@ from src.retriever import Usage, create_retriever, get_preset, load_chunks
 from src.retriever.pipeline import load_spec
 
 ROOT = Path(__file__).resolve().parent
-EXTRACTIVE = "extractive"  # rag.ask() without a model: the cited keyword-matching excerpt
-LEGACY = {"rag:bm25": "bm25", "rag:dense": "dense", "rag:hybrid": "hybrid"}  # rag.py --retrieval
+# The answer "model" that runs rag.ask() without a model: a cited keyword-matching excerpt.
+EXTRACTIVE = "extractive"
+# Grid retriever names that run rag.py's built-in --retrieval modes.
+LEGACY = {"rag:bm25": "bm25", "rag:dense": "dense", "rag:hybrid": "hybrid"}
 
 
 def build_corpus(db, chunks, captions, materials):
@@ -70,7 +72,8 @@ def make_search(db, corpus, name, spec):
     start = time.perf_counter()
     if name in LEGACY:
         mode = LEGACY[name]
-        db.execute("DROP TABLE IF EXISTS temp.search_snapshot")  # one BM25 snapshot per connection
+        # A connection holds one BM25 snapshot; replace the previous corpus's.
+        db.execute("DROP TABLE IF EXISTS temp.search_snapshot")
         retrieve = rag.prepare_retrieval(db, corpus, mode, ROOT / ".rag-cache")
         hops = 2 if mode == "hybrid" else 1
 
@@ -107,6 +110,7 @@ class MeasuredRetrieval:
         self.calls = []
 
     def measure(self, query, limit):
+        """Run the retrieval once and return its hits with time, hops, tokens and cost."""
         wall, cpu = time.perf_counter(), time.process_time()
         hits, usage = self.search(query, limit)
         return hits, {
@@ -189,9 +193,7 @@ def run_case(db, case, top_k, retrieval, generator):
         "llm_calls": stats["retrieval_llm_calls"] + usage.llm_calls,
         "cost_usd": stats["retrieval_cost_usd"] + usage.cost_usd,
     }
-    evidence = list(
-        {(item["source_key"], item["locator"]): item for item in case["evidence"]}.values()
-    )
+    evidence = rag.unique_evidence(case)
     if case["route"] == "answer" and evidence:
         recall, reciprocal_rank = rag.score_evidence(evidence, context)
         record.update(context_hit=recall > 0, context_recall=recall, context_rr=reciprocal_rank)
@@ -206,6 +208,7 @@ def run_case(db, case, top_k, retrieval, generator):
 
 
 def locate(source):
+    """A passage's 'source_key | locator' label for the results file."""
     return f"{source['source_key']} | {source['locator']}"
 
 
@@ -222,6 +225,7 @@ def token_f1(answer, reference):
 
 
 def percentile(values, pct):
+    """The pct-th percentile (1-99) of values, or None when there are none."""
     values = list(values)
     if not values:
         return None
@@ -231,6 +235,9 @@ def percentile(values, pct):
 
 
 def summarize(records):
+    """One configuration's metrics: means over its per-question records, latency
+    percentiles over the questions that reached retrieval, and the total cost."""
+
     def average(key, rows=records):
         values = [row[key] for row in rows if row.get(key) is not None]
         return mean(values) if values else None
@@ -239,6 +246,7 @@ def summarize(records):
     answer_cases = [row for row in records if row["expected_route"] == "answer"]
     reached = [row for row in records if row["retrieved"]]
     generated = [row for row in reached if row["generation_llm_calls"]]
+    answer_rate = mean(row["route"] == "answer" for row in answer_cases) if answer_cases else None
     return {
         "cases": len(records),
         "evidence_cases": len(evidence),
@@ -246,9 +254,7 @@ def summarize(records):
         "context_recall_at_k": average("context_recall", evidence),
         "context_mrr_at_k": average("context_rr", evidence),
         "route_accuracy": mean(row["route"] == row["expected_route"] for row in records),
-        "answer_rate": mean(row["route"] == "answer" for row in answer_cases)
-        if answer_cases
-        else None,
+        "answer_rate": answer_rate,
         "invalid_outputs": sum(row["route"] == "invalid" for row in records),
         "errors": sum(row["route"] == "error" for row in records),
         "citation_precision": average("citation_precision"),
@@ -299,7 +305,8 @@ def load_models(models, prompts, log):
         start = time.perf_counter()
         first.load()
         load_ms = (time.perf_counter() - start) * 1000
-        if hasattr(first.llm, "load"):  # local model: one untimed call so lazy kernels are ready
+        if hasattr(first.llm, "load"):
+            # A local model: one untimed call, so lazily compiled kernels are ready.
             first.llm.complete("Reply OK.", "OK?")
         log(f"loaded {name} in {load_ms / 1000:.1f} s")
         for prompt in prompts:
@@ -327,6 +334,7 @@ def free_gpu_cache():
 
 
 def reset_gpu_peak():
+    """Start measuring peak GPU memory anew for the next configuration."""
     free_gpu_cache()
     torch = sys.modules.get("torch")
     if torch is not None and torch.cuda.is_available():
@@ -382,7 +390,8 @@ def run_grid(
             for retriever_name, spec in retrievers:
                 search, retriever_config = make_search(db, corpus, retriever_name, spec)
                 pin_threads(threads)
-                search(selected[0]["question"], max(50, 3 * top_k))  # untimed warm-up
+                # Untimed warm-up, with the candidate depth ask() uses.
+                search(selected[0]["question"], max(50, 3 * top_k))
                 retrieval = MeasuredRetrieval(search)
                 for model_name, prompt, generator, model_setup in generators:
                     config_id = f"{chunk_name}|{retriever_name}|{model_name}|{prompt}"
@@ -433,6 +442,8 @@ def run_grid(
 
 
 def progress(summary):
+    """One log line with a configuration's main metrics."""
+
     def show(key, scale=1, digits=3):
         value = summary[key]
         return "-" if value is None else f"{value * scale:.{digits}f}"
@@ -446,6 +457,7 @@ def progress(summary):
 
 
 def write_summary(path, summaries):
+    """Rewrite summary.csv with every configuration finished so far."""
     with open(path, "w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(summaries[0]))
         writer.writeheader()
@@ -453,12 +465,14 @@ def write_summary(path, summaries):
 
 
 def append_config(path, config_id, value):
+    """Record one configuration's setup under "configurations" in config.json."""
     data = json.loads(path.read_text(encoding="utf-8"))
     data["configurations"][config_id] = value
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def environment():
+    """Python, platform, git commit and, when torch is loaded, the device it ran on."""
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -624,18 +638,16 @@ def main():
         if captions and not captions.is_dir():
             raise ValueError(f"Caption directory does not exist: {captions}")
         cases = rag.read_jsonl(args.eval)
-        out = args.out or ROOT / ".rag-cache" / "experiments" / datetime.now().strftime(
-            "%Y%m%d-%H%M%S"
-        )
+        started = datetime.now().strftime("%Y%m%d-%H%M%S")
+        out = args.out or ROOT / ".rag-cache" / "experiments" / started
         out.mkdir(parents=True, exist_ok=True)
+        settings_text = Path(config["file"]).read_text(encoding="utf-8") if config["file"] else None
         (out / "config.json").write_text(
             json.dumps(
                 {
                     "command": sys.argv[1:],
                     "settings_file": config["file"],
-                    "settings_text": Path(config["file"]).read_text(encoding="utf-8")
-                    if config["file"]
-                    else None,
+                    "settings_text": settings_text,
                     "eval": str(args.eval),
                     "split": args.split,
                     "limit": args.limit,

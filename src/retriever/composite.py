@@ -34,13 +34,15 @@ def reciprocal_rank_fusion(
             scores[cid] = scores.get(cid, 0.0) + weight / (rrf_k + rank)
             first_hit.setdefault(cid, hit)
             ranks.setdefault(cid, {})[label] = rank
-    order = sorted(scores, key=lambda cid: -scores[cid])  # stable: ties keep first-seen order
+    # sorted() is stable, so ties keep the order in which the chunks were first seen.
+    order = sorted(scores, key=lambda cid: -scores[cid])
     return [
         {**chunk_fields(first_hit[cid]), "score": scores[cid], "ranks": ranks[cid]} for cid in order
     ]
 
 
 def _labels(children: list[Retriever]) -> list[str]:
+    """A label per child retriever: its type name, numbered when two share a type."""
     names = [child.type_name for child in children]
     return [name if names.count(name) == 1 else f"{name}{i}" for i, name in enumerate(names)]
 

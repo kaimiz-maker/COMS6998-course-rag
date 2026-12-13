@@ -21,6 +21,7 @@ PANOPTO_NOTICE = re.compile(r"\[Auto-generated transcript\..*?\]\s*")
 
 
 def clock(seconds):
+    """Seconds -> 'HH:MM:SS', rounded down."""
     seconds = int(seconds)
     return f"{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
 
@@ -77,16 +78,14 @@ def main():
             }
         )
         words = sum(len(s["text"].split()) for s in segments)
-        print(
-            f"{path.name}: {len(segments)} windows, {words / max(len(segments), 1):.0f} words per window"
-        )
+        per_window = words / max(len(segments), 1)
+        print(f"{path.name}: {len(segments)} windows, {per_window:.0f} words per window")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as out:
         for record in records:
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
-    print(
-        f"\n{len(records)} lectures -> {args.out.relative_to(ROOT) if args.out.resolve().is_relative_to(ROOT) else args.out}"
-    )
+    shown = args.out.relative_to(ROOT) if args.out.resolve().is_relative_to(ROOT) else args.out
+    print(f"\n{len(records)} lectures -> {shown}")
 
 
 if __name__ == "__main__":

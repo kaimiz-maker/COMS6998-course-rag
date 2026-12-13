@@ -19,6 +19,9 @@ from .base import BuildReport, Retrieval, Retriever
 
 
 class PipelineRetriever:
+    """A built retriever as rag.py's retrieve(query, limit) -> hits. `last` holds the most
+    recent Retrieval, so callers can read its usage and timings."""
+
     def __init__(self, retriever: Retriever, name: str, build: BuildReport):
         self.retriever = retriever
         self.name = name
@@ -53,6 +56,7 @@ def load_spec(value: str) -> tuple[str, str | dict[str, Any]]:
 def build_pipeline_retriever(
     db: sqlite3.Connection, corpus_id: str, value: str
 ) -> PipelineRetriever:
+    """Create and index the retriever that `value` names (a preset or a JSON spec file)."""
     name, spec = load_spec(value)
     retriever = create_retriever(spec)
     report = retriever.build(load_chunks(db, corpus_id))

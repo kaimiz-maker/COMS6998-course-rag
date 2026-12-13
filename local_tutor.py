@@ -15,6 +15,7 @@ SYSTEM = (
 
 
 def prompt_messages(question, sources):
+    """The chat messages for one question: the system rules and the numbered excerpts."""
     excerpts = "\n".join(f"[{source['id']}] {source['body']}" for source in sources)
     return [
         {"role": "system", "content": SYSTEM},
@@ -23,6 +24,8 @@ def prompt_messages(question, sources):
 
 
 def load_base(cache, quantized=False):
+    """Load the pinned base Qwen model and tokenizer from the local cache; quantized loads
+    it in 4-bit on the GPU for QLoRA training."""
     import torch
     from huggingface_hub import hf_hub_download
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -55,6 +58,9 @@ def load_base(cache, quantized=False):
 
 
 class LocalTutor:
+    """tutor(question, sources) for rag.ask(): the local Qwen model, optionally with a QLoRA
+    adapter. Abstains unless the reply cites only the given excerpts."""
+
     def __init__(self, cache, adapter=None):
         import torch
 
@@ -63,7 +69,8 @@ class LocalTutor:
         torch.set_num_threads(min(torch.get_num_threads(), 6))
         from settings import torch_device, torch_dtype
 
-        self.device = torch_device()  # [hardware] device and dtype in config.toml
+        # [hardware] device and dtype in config.toml.
+        self.device = torch_device()
         self.tokenizer, self.model = load_base(cache)
         if adapter:
             from peft import PeftModel

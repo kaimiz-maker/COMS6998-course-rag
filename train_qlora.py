@@ -7,6 +7,8 @@ from pathlib import Path
 from local_tutor import BASE_MODEL, BASE_REVISION, load_base, prompt_messages
 from rag import read_jsonl
 
+MAX_TOKENS = 1024
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -47,8 +49,8 @@ def main():
         response_ids = tokenizer.encode(item["answer"], add_special_tokens=False) + [
             tokenizer.eos_token_id
         ]
-        if len(prompt_ids) + len(response_ids) > 1024:
-            parser.error("Training example exceeds 1,024 tokens")
+        if len(prompt_ids) + len(response_ids) > MAX_TOKENS:
+            parser.error(f"Training example exceeds {MAX_TOKENS:,} tokens")
         examples.append((prompt_ids, response_ids))
     if not examples:
         parser.error("Supply at least one training example")
@@ -59,6 +61,7 @@ def main():
         for index in torch.randperm(len(examples)).tolist():
             prompt_ids, response_ids = examples[index]
             tokens = torch.tensor([prompt_ids + response_ids], device="cuda")
+            # -100 masks the prompt, so the loss covers only the answer tokens.
             labels = torch.tensor([[-100] * len(prompt_ids) + response_ids], device="cuda")
             loss = model(input_ids=tokens, labels=labels).loss
             if not math.isfinite(loss.item()):

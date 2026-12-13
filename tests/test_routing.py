@@ -3,7 +3,6 @@ Offline, with fictional questions and sources. Run from the project root:
 python -m unittest tests.test_routing
 """
 
-from contextlib import closing
 from pathlib import Path
 import sqlite3
 import unittest

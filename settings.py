@@ -71,7 +71,8 @@ def load(path=None):
         if path.is_file():
             settings = merge(settings, read_toml(path), path)
             base = path.resolve().parent
-        elif path != DEFAULT_FILE:  # a missing default file just means the built-in defaults
+        elif path != DEFAULT_FILE:
+            # Only a missing default file falls back to the built-in defaults.
             raise ValueError(f"Settings file not found: {path}")
     for section, key in PATHS:
         value = settings[section][key]
@@ -85,9 +86,10 @@ def load(path=None):
 
 
 def read_toml(path):
+    """Parse a TOML file; syntax errors become ValueError naming the file."""
     try:
         import tomllib
-    except ImportError as exc:  # Python 3.10
+    except ImportError as exc:  # tomllib is new in Python 3.11
         raise ValueError("Reading config.toml needs Python 3.11 or later") from exc
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
@@ -96,6 +98,7 @@ def read_toml(path):
 
 
 def merge(settings, data, path):
+    """Overlay the file's values on the defaults, rejecting unknown sections and keys."""
     for section, values in data.items():
         if section not in DEFAULTS or not isinstance(values, dict):
             raise ValueError(
@@ -138,6 +141,7 @@ def check(section, key, value, path):
 
 
 def resolve(base, value):
+    """A relative path made absolute against base; empty and absolute paths stay as they are."""
     return value if not value or Path(value).is_absolute() else str(base / value)
 
 

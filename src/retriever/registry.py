@@ -12,11 +12,15 @@ from typing import Any
 
 
 class Registry:
+    """Maps type names to the classes of one component family (retrievers, LLMs, ...)."""
+
     def __init__(self, kind: str):
         self.kind = kind
         self._classes: dict[str, type] = {}
 
     def register(self, name: str):
+        """Class decorator that registers the class under `name` and sets its type_name."""
+
         def decorator(cls):
             existing = self._classes.get(name)
             if existing is not None and existing is not cls:
@@ -43,6 +47,7 @@ class Registry:
         return cls.from_spec(spec) if hasattr(cls, "from_spec") else cls(**spec)
 
     def names(self) -> list[str]:
+        """The registered type names, sorted."""
         return sorted(self._classes)
 
 

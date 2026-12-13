@@ -16,7 +16,8 @@ EMBEDDING_PRICES = {
     "text-embedding-3-small": 0.02,
     "text-embedding-3-large": 0.13,
 }
-CHAT_PRICES = {  # (input, output)
+# (input, output) per 1M tokens.
+CHAT_PRICES = {
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1-nano": (0.10, 0.40),
     "gpt-4o-mini": (0.15, 0.60),
@@ -27,6 +28,8 @@ CHAT_PRICES = {  # (input, output)
 
 
 def post(path: str, payload: dict, timeout: float = 60) -> dict:
+    """POST a JSON payload to an OpenAI API endpoint and return the JSON reply. Errors
+    become ValueError with the HTTP status or network reason."""
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
         raise ValueError("Set OPENAI_API_KEY (in the environment or .env) to use OpenAI components")

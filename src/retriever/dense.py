@@ -36,7 +36,8 @@ class DenseRetriever(Retriever):
 
     def _build(self, chunks: list[Chunk]) -> Usage:
         if hasattr(self.embedder, "load"):
-            self.embedder.load()  # needed for queries even when chunk vectors come from cache
+            # Queries need the model even when the chunk vectors come from the cache.
+            self.embedder.load()
         texts = [chunk.body for chunk in chunks]
         cache = None
         if self.cache_dir:

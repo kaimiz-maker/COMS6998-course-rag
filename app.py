@@ -26,12 +26,14 @@ from rag import (
     snapshot_id,
 )
 
-try:  # needs requirements.txt (src/retriever); without it the local model mode is hidden
+# generation.py needs requirements.txt (src/retriever); without it the local model mode is hidden.
+try:
     from generation import PROMPTS
 except ImportError:
     PROMPTS = {}
 
-load_env()  # OPENAI_API_KEY from .env; real environment variables win
+# OPENAI_API_KEY from .env; real environment variables win.
+load_env()
 # Defaults for the sidebar, from config.toml (read again on every rerun, so edits show up).
 SETTINGS = load_settings()
 
@@ -53,6 +55,9 @@ LOCAL_EVIDENCE, LOCAL_MODEL, QLORA, OPENAI = (
     "Local QLoRA model",
     "OpenAI",
 )
+# A partly built semester corpus has some but not all of the slide decks; it isn't offered.
+SLIDE_DECKS = 10
+# Example question buttons: label -> question.
 SUGGESTIONS = {
     "How does in-context learning work?": "Does in-context learning require weight updates?",
     "Why is MoE called sparse?": "Why is a mixture-of-experts model called sparse?",
@@ -84,12 +89,15 @@ STYLE = """
 
 
 def connect(database):
+    """Open a course database read-only, with rows as dicts."""
     db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     return db
 
 
 def available_corpora():
+    """Sidebar label -> (database, corpus ID) for every corpus in the known databases.
+    Without any, builds and returns the fictional demo corpus from examples/."""
     databases = [Path(SETTINGS["corpus"]["db"]).resolve()]
     databases += [
         ROOT / name for name in ("semester.db", "captions.db", "combined.db", "course.db")
@@ -114,7 +122,7 @@ def available_corpora():
                 summaries.setdefault(row["corpus_id"], {})[row["kind"]] = row["total"]
                 words[row["corpus_id"]] = row["chunk_words"]
             for corpus, counts in summaries.items():
-                if counts.get("slides", 0) not in (0, 10):
+                if counts.get("slides", 0) not in (0, SLIDE_DECKS):
                     continue
                 parts = [f"{count} {labels[kind]}" for kind, count in counts.items()]
                 label = (
@@ -134,6 +142,7 @@ def available_corpora():
 
 @st.cache_resource(show_spinner=False, max_entries=2)
 def load_dense(database, corpus):
+    """rag.py's MiniLM index for a corpus, kept across reruns."""
     with closing(connect(database)) as db:
         return DenseIndex(db, corpus, CACHE)
 
@@ -152,11 +161,13 @@ def load_retriever(database, corpus, name):
 
 @st.cache_resource(show_spinner=False)
 def load_local_tutor(adapter):
+    """The local Qwen model with the QLoRA adapter, loaded once."""
     return LocalTutor(CACHE / "models", adapter)
 
 
 @st.cache_resource(show_spinner=False)
 def load_generator(model, prompt):
+    """A local answer model with a named prompt, loaded once."""
     from generation import Generator, model_spec
 
     generator = Generator(model_spec(model), prompt)
@@ -189,10 +200,43 @@ def local_device():
 
 
 def default_index(options, value):
+    """The position of value in options, or 0 when it isn't there."""
     return options.index(value) if value in options else 0
 
 
+def openai_model_id(answer_model, default):
+    """The OpenAI model to preselect for config.toml's [answer] model: its ID after
+    openai:, a bare model ID as is, else the default ([openai] chat_model)."""
+    kind, _, model_id = answer_model.partition(":")
+    if kind == "openai" and model_id:
+        return model_id
+    if kind not in ("extractive", "qwen", "openai"):
+        return answer_model
+    return default
+
+
+def suggested_questions(database):
+    """The example questions that the materials in this database can answer."""
+    examples = list(SUGGESTIONS.items())
+    if database.name in {"semester.db", "combined.db"}:
+        return examples[:2]
+    if database.name == "captions.db":
+        return examples[1:2]
+    return examples[2:]
+
+
+def make_retrieve(db, corpus, retrieval, index, built):
+    """retrieve(query, limit) -> hits, from a built src/retriever or rag.py's own retrieval."""
+    if built:
+        return lambda query, limit: built.retrieve(query, limit).hits
+    retrieve = prepare_retrieval(db, corpus, retrieval, CACHE, index)
+    if retrieve is None:
+        return lambda query, limit: search(db, query, limit)
+    return retrieve
+
+
 def render_answer(turn):
+    """Show one assistant reply: its route, the answer and expandable cited sources."""
     with st.chat_message("assistant"):
         if "error" in turn:
             st.error(turn["error"])
@@ -263,7 +307,7 @@ def main():
         )
 
         answer_model = SETTINGS["answer"]["model"]
-        kind, _, model_id = answer_model.partition(":")
+        kind = answer_model.partition(":")[0]
         key_configured = bool(os.environ.get("OPENAI_API_KEY"))
         answer_modes = [LOCAL_EVIDENCE]
         if PROMPTS:
@@ -294,13 +338,7 @@ def main():
             )
             model = None
             if use_model:
-                openai_id = (
-                    model_id
-                    if kind == "openai" and model_id
-                    else answer_model
-                    if kind not in ("extractive", "qwen", "openai")
-                    else default_model()
-                )
+                openai_id = openai_model_id(answer_model, default_model())
                 model = st.text_input("Generation model", openai_id).strip()
             local_model, prompt_name = None, None
             if answer_mode == LOCAL_MODEL:
@@ -323,13 +361,7 @@ def main():
     st.caption("Local mode · cited evidence" if answer_mode == LOCAL_EVIDENCE else answer_mode)
     if not st.session_state.turns:
         st.markdown("**Try a question**")
-        examples = (
-            list(SUGGESTIONS.items())[:2]
-            if database.name in {"semester.db", "combined.db"}
-            else list(SUGGESTIONS.items())[1:2]
-            if database.name == "captions.db"
-            else list(SUGGESTIONS.items())[2:]
-        )
+        examples = suggested_questions(database)
         columns = st.columns(len(examples))
         prompt = next(
             (
@@ -363,29 +395,18 @@ def main():
             index = load_dense(database, corpus) if retrieval in ("dense", "hybrid") else None
             built = None if retrieval else load_retriever(database, corpus, name)
             with closing(connect(database)) as db:
-                if built:
-
-                    def retrieve(query, limit):
-                        return built.retrieve(query, limit).hits
-                else:
-                    retrieve = prepare_retrieval(db, corpus, retrieval, CACHE, index)
-                    if retrieve is None:
-
-                        def retrieve(query, limit):
-                            return search(db, query, limit)
-
+                retrieve = make_retrieve(db, corpus, retrieval, index, built)
                 try:
                     retrieve = evidence_chain(retrieve)
                 except ImportError:
+                    # Without LangChain, BM25 goes through ask()'s own search().
                     if retrieval == "bm25":
                         retrieve = None
-                generator = (
-                    load_local_tutor(ADAPTER)
-                    if answer_mode == QLORA
-                    else load_generator(local_model, prompt_name)
-                    if answer_mode == LOCAL_MODEL
-                    else None
-                )
+                generator = None
+                if answer_mode == QLORA:
+                    generator = load_local_tutor(ADAPTER)
+                elif answer_mode == LOCAL_MODEL:
+                    generator = load_generator(local_model, prompt_name)
                 turn["result"] = ask(db, prompt, top_k, model, retrieve, generator)
         except (OSError, RuntimeError, ValueError, ImportError, sqlite3.Error) as exc:
             turn["error"] = f"Could not answer this question. {exc}"

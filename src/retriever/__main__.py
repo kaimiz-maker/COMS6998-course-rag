@@ -29,12 +29,14 @@ def load_env(path: Path = ROOT / ".env") -> None:
             key, sep, value = line.partition("=")
             if sep and key.strip() and not key.strip().startswith("#"):
                 os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
-    import settings  # the project root's settings.py; this module runs from the root
+    # The project root's settings.py; this module runs from the root.
+    import settings
 
     settings.export(settings.load())
 
 
 def parse_retrievers(value: str) -> list[tuple[str, dict | str]]:
+    """--retriever -> [(name, spec)]: one JSON spec file, comma-separated presets, or all."""
     if value.endswith(".json"):
         return [(Path(value).stem, json.loads(Path(value).read_text(encoding="utf-8")))]
     names = [name.strip() for name in value.split(",") if name.strip()]
@@ -44,11 +46,10 @@ def parse_retrievers(value: str) -> list[tuple[str, dict | str]]:
 
 
 def show(name: str, build, result, full: bool) -> None:
+    """Print one retriever's hits, details, usage and timings for reading in a console."""
     usage = result.usage
-    print(
-        f"\n=== {name}   (index: {build.chunks} chunks, {build.wall_ms:.0f} ms"
-        f"{f', ${build.usage.cost_usd:.4f}' if build.usage.cost_usd else ''})"
-    )
+    index_cost = f", ${build.usage.cost_usd:.4f}" if build.usage.cost_usd else ""
+    print(f"\n=== {name}   (index: {build.chunks} chunks, {build.wall_ms:.0f} ms{index_cost})")
     for key in ("queries", "hypothetical_document", "warning"):
         if key in result.details:
             print(f"  {key}: {result.details[key]}")
@@ -56,13 +57,13 @@ def show(name: str, build, result, full: bool) -> None:
         text = " ".join(hit["body"].split())
         if not full and len(text) > 150:
             text = text[:150] + "..."
-        locator = hit["locator"].replace("–", "-")  # en dash garbles in some Windows consoles
+        # The en dash garbles in some Windows consoles.
+        locator = hit["locator"].replace("–", "-")
         print(f"  {hit['rank']:>2}. [{hit['score']:.3f}] {hit['source_key']}  {locator}")
         print(f"      {text}")
     timings = ", ".join(f"{key} {value:.0f}" for key, value in result.timings_ms.items())
-    print(
-        f"  hops {usage.search_hops}, LLM calls {usage.llm_calls}, cost ${usage.cost_usd:.5f}  |  ms: {timings}"
-    )
+    totals = f"hops {usage.search_hops}, LLM calls {usage.llm_calls}, cost ${usage.cost_usd:.5f}"
+    print(f"  {totals}  |  ms: {timings}")
 
 
 def main() -> None:
@@ -115,7 +116,8 @@ def main() -> None:
             else:
                 show(name, build, result, args.full)
         if args.json:
-            print(json.dumps(output, indent=2))  # ASCII-escaped: safe in any console encoding
+            # json.dumps escapes non-ASCII, so this prints in any console encoding.
+            print(json.dumps(output, indent=2))
     except (OSError, sqlite3.Error, ValueError, RuntimeError) as exc:
         sys.exit(f"Error: {exc}")
 

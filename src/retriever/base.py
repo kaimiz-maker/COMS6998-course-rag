@@ -69,6 +69,8 @@ class Retrieval:
 
 @dataclass
 class BuildReport:
+    """Result of one `build` call: chunks indexed, resources used and wall time."""
+
     chunks: int
     usage: Usage  # e.g. embedding tokens and cost for indexing; zero when loaded from cache
     wall_ms: float
@@ -84,11 +86,13 @@ class Retriever(ABC):
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any]) -> Retriever:
+        """Create the retriever from a spec without its "type" key."""
         return cls(**spec)
 
     # Public API: the same for every retriever.
 
     def build(self, chunks: Sequence[Chunk]) -> BuildReport:
+        """Index the chunks of one corpus. Call once before retrieve()."""
         chunks = list(chunks)
         if not chunks:
             raise ValueError("Cannot build a retriever over zero chunks")
@@ -98,6 +102,7 @@ class Retriever(ABC):
         return BuildReport(len(chunks), usage, (time.perf_counter() - start) * 1000)
 
     def retrieve(self, question: str, k: int) -> Retrieval:
+        """The top k hits for a question, ranked from 1, with usage and timings."""
         if k < 1:
             raise ValueError("k must be positive")
         if self._chunks is None:
@@ -113,6 +118,7 @@ class Retriever(ABC):
 
     @property
     def chunks(self) -> list[Chunk]:
+        """The chunks given to build()."""
         if self._chunks is None:
             raise RuntimeError(f"{self.type_name}: call build() first")
         return self._chunks
@@ -135,6 +141,7 @@ class Retriever(ABC):
 
 
 def make_hit(chunk: Chunk, score: float, **extra: Any) -> dict[str, Any]:
+    """A hit dict: the chunk's fields, its score and any method-specific extras."""
     return {**asdict(chunk), "score": float(score), **extra}
 
 
@@ -150,6 +157,8 @@ def timed(timings: dict[str, float], key: str):
 
 
 class _Timer:
+    """The context manager behind timed()."""
+
     def __init__(self, timings: dict[str, float], key: str):
         self.timings, self.key = timings, key
 

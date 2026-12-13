@@ -43,7 +43,8 @@ _LOADED_MODELS: dict[tuple, Any] = {}
 def _device(device: str | None) -> str:
     """A component's device: its spec's `device`, else [hardware] device in config.toml
     (exported as COURSE_RAG_DEVICE), else auto (CUDA when available)."""
-    from settings import torch_device  # the project root's settings.py
+    # The project root's settings.py.
+    from settings import torch_device
 
     return torch_device(device)
 
@@ -57,6 +58,7 @@ def _shared_model(kind: str, name: str, device: str | None, factory):
 
 
 def _unit_rows(matrix: np.ndarray) -> np.ndarray:
+    """Scale each row to unit length, so dot products are cosine similarities."""
     matrix = np.asarray(matrix, dtype=np.float32)
     norms = np.linalg.norm(matrix, axis=-1, keepdims=True)
     return matrix / np.maximum(norms, 1e-12)
@@ -263,7 +265,8 @@ class LocalChat:
         from huggingface_hub import snapshot_download
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        from settings import torch_dtype  # the project root's settings.py
+        # The project root's settings.py.
+        from settings import torch_dtype
 
         options = {
             "repo_id": self.model,
@@ -273,7 +276,8 @@ class LocalChat:
         }
         try:
             path = snapshot_download(**options, local_files_only=True)
-        except Exception:  # not cached yet (the exception type varies between hub versions)
+        except Exception:
+            # Not cached yet; the exception type varies between hub versions.
             path = snapshot_download(**options)
         tokenizer = AutoTokenizer.from_pretrained(path)
         model = AutoModelForCausalLM.from_pretrained(
@@ -317,6 +321,9 @@ class LocalChat:
 
 @LLMS.register("openai")
 class OpenAIChat:
+    """An OpenAI chat model. Paid, and sends the prompt to OpenAI. The model defaults to
+    OPENAI_MODEL ([openai] chat_model in config.toml)."""
+
     def __init__(
         self,
         model: str | None = None,

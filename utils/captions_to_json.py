@@ -87,6 +87,8 @@ def check(cues):
 
 
 def convert(path):
+    """Parse one SRT file into a lecture's caption JSON and return it with any warnings.
+    Raises ValueError when the JSON wouldn't rebuild the original captions."""
     text = read_srt(path)
     cues = parse_srt(text, path.name)
     # Round-trip check: the JSON must rebuild the original file. Only blank-line

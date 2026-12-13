@@ -33,6 +33,7 @@ NEEDS_OPENAI = {"dense-openai", "multi-query", "hyde"}
 
 
 def get_preset(name: str) -> dict[str, Any]:
+    """A copy of a preset's spec, safe to modify."""
     if name not in PRESETS:
         raise ValueError(f"Unknown preset {name!r}. Available: {', '.join(PRESETS)}")
     return copy.deepcopy(PRESETS[name])

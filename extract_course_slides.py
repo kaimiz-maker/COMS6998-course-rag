@@ -9,8 +9,11 @@ from zipfile import ZipFile
 
 from rag import read_jsonl, stable_json
 
+LECTURES = range(1, 11)
+
 
 def read_pages(path):
+    """Yield (locator, text) for each page of a PDF ("p. N") or slide of a PPTX ("slide N")."""
     if path.suffix.lower() == ".pdf":
         import pymupdf
 
@@ -55,8 +58,8 @@ def main():
             if number in paths:
                 parser.error(f"Multiple files for lecture {number}")
             paths[number] = path
-    if set(paths) != set(range(1, 11)):
-        parser.error("Supply exactly one deck for each lecture from 1 through 10")
+    if set(paths) != set(LECTURES):
+        parser.error(f"Supply exactly one deck for each lecture from 1 through {LECTURES[-1]}")
 
     records = []
     for number, path in sorted(paths.items()):

@@ -42,6 +42,8 @@ def load_materials(slide_files, captions_dir):
 
 
 def evidence_errors(item, slides, recordings):
+    """Problems with one evidence item: an unknown source, a missing slide or page, or a
+    time range that is malformed or holds no captions."""
     if not isinstance(item, dict) or set(item) != {"source_key", "locator"}:
         return ["evidence items need exactly source_key and locator"]
     key, locator = item["source_key"], item["locator"]
@@ -115,6 +117,8 @@ def test_fingerprint(cases):
 
 
 def summary(cases, slides, recordings):
+    """A printable overview: routes per split, evidence by kind, sources without evidence
+    and the test split's fingerprint."""
     valid = [case for case in cases if isinstance(case, dict)]
     lines = [f"{len(valid)} cases"]
     for split in SPLITS:
