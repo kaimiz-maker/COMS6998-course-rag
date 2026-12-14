@@ -118,7 +118,7 @@ Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never com
 - **Precedence:** command-line flags, then environment variables (including `.env`), then the file, then the built-in defaults in `settings.py`. If your `.env` still has `OPENAI_MODEL` or `OPENAI_EMBEDDING_MODEL`, it overrides `[openai]`; delete those lines to use the file.
 - **No corpus ID needed:** `search`, `ask` and `eval` use the corpus that `[corpus]` describes, and build it on first use, so `python rag.py ask "What is BM25?"` is enough. `--corpus <id>` still picks a specific snapshot.
 - **Another file:** `--config <path>` (before the subcommand for `rag.py`), or `$env:COURSE_RAG_CONFIG = "<path>"` for every command including the website. `none` ignores the file.
-- **The website** preselects the file's collection, retriever, answer mode, prompt and top-k. They can still be changed in the sidebar.
+- **The website** takes its default collection from `[corpus]` but opens on its own demo settings for retrieval and answers (see Answer modes).
 - A misspelled section or setting is an error, not silently ignored.
 - **Unit tests** ignore the file (`tests/__init__.py`) apart from one check that it's valid, so editing it never changes test results.
 
@@ -236,11 +236,15 @@ python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus -
 
 ## Answer modes
 
-The website's sidebar has four answer modes. `config.toml` `[answer]` picks the default.
+The website opens on the configuration that scored best on the dev split (see Results): `hybrid-rerank` retrieval, `gpt-5.4-mini-2026-03-17` with the `few-shot` prompt, and the top 5 passages. These defaults are the `DEMO_*` constants near the top of `app.py`, so editing `config.toml` doesn't change them. You can switch the retriever, answer mode, model, prompt and number of passages in the sidebar's Settings panel, which starts collapsed. Without `OPENAI_API_KEY`, the app shows a warning and answers with Local evidence.
+
+Each reply has a badge for its route: Answer, Study hint, or Not in course materials. The three buttons above the chat ask one question per route, which makes them a quick check before a demo. Under each reply, "How it found this" lists the passages given to the answer step, with the cited ones marked, along with retrieval time, answer time, tokens and cost. For a quiz or homework request it says the hint rule replied before any search ran, so no course text reached a model. The app answers every question on its own and doesn't use earlier turns.
+
+There are four answer modes in Settings. On the command line, `config.toml` `[answer]` sets the default.
 
 - **Local evidence** (`model = "extractive"`) shows a short cited excerpt or a course definition. No model runs.
 - **Local model (Qwen)** (`model = "qwen"` or `"qwen:<Hugging Face ID>"`) writes the answer with a local chat model on `[hardware] device`. The sidebar shows the device, the model ID can be edited, and **Prompt** picks `concise`, `grounded` or `few-shot` (see Experiments). The model is downloaded to `.rag-cache/models/` on first use: about 1 GB for Qwen2.5-0.5B, 4.5 GB for Qwen3.5-2B.
-- **OpenAI** (`model = "openai"`) is available when `OPENAI_API_KEY` is set before launch. Enable it for materials approved for sharing with the model provider.
+- **OpenAI** (`model = "openai"`) is available when `OPENAI_API_KEY` is set before launch. On the website it uses the same named prompts as the local model. Use it only for materials approved for sharing with the model provider.
 - **Local QLoRA model** is described below.
 
 On the command line, `rag.py ask --model` and `--prompt` choose the same modes (see Command cheat sheet).

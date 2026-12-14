@@ -36,7 +36,10 @@ SOLUTION_REQUEST = re.compile(
     r"|\u7b54\u6848|\u89e3\u7b54|\u4ee3\u5199|\u505a\u7b2c",
     re.I,
 )
-HINT_ANSWER = "What concept is the question testing, and what have you tried so far?"
+HINT_ANSWER = (
+    "I can't give answers to quiz, exam or homework questions. I can explain the concepts "
+    'behind them, so try asking about a specific topic, like "What is BM25?"'
+)
 ABSTAIN_ANSWER = "I couldn't find enough evidence in the available course materials."
 EXCERPT_MAX_WORDS = 45
 # The extractive answer needs one passage that contains this share of the question's keywords.
