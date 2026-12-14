@@ -10,6 +10,7 @@ Course RAG answers questions about lecture slides and recordings with verifiable
 - `src/retriever/` holds pluggable retrievers for experiments: BM25, dense (bge-small or OpenAI), hybrid, cross-encoder rerank, multi-query, and HyDE. Use them through `rag.py --retriever <preset or spec.json>` or `python -m src.retriever search`. See "Retriever plug-ins" below.
 - `extract_course_slides.py` prepares slide JSONL. Keep page and slide numbers and recording time ranges intact through ingestion and retrieval.
 - `utils/captions_*.py` download Panopto captions and convert them into transcript source JSONL. See README, "Rebuild the recording transcripts".
+- `analysis/analyze_grid.py` turns an `experiments.py` run folder into the README "Results" tables, `report.md` and charts (charts need `requirements-analysis.txt`). `results/<run>/` holds committed run summaries; never commit a run's `results.jsonl`, which contains course text.
 - `local_tutor.py` and `train_qlora.py` implement the optional QLoRA generator experiment. Evaluate changes to retrieval and generation separately.
 - `config.toml` (committed) sets the defaults for every entry point: corpus and chunk size, retriever, top-k, answer model and prompt, OpenAI model IDs, and the experiment grid. `settings.py` loads and validates it (standard library only). Flags beat environment variables, which beat the file, which beats `settings.DEFAULTS`. Add a new setting to `DEFAULTS` so it is validated, and use it through `rag.load_settings()`. Tests run with `COURSE_RAG_CONFIG=none` (`tests/__init__.py`), so they never depend on the team's file.
   - Local models get their device from `settings.torch_device()` and the answer model its dtype from `settings.torch_dtype()`, driven by `[hardware]` (exported as `COURSE_RAG_DEVICE` / `COURSE_RAG_DTYPE`). A new local model should use them instead of hard-coding `cuda` or `cpu`. GPU support needs `requirements-gpu.txt` (CUDA PyTorch). The unit tests fake torch, so they can't catch real GPU problems.
@@ -29,7 +30,7 @@ Verified on 2026-12-03 from a clean copy of the repo: no databases, caches or `.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
-python -m unittest                       # expect OK (85 offline tests, 1 expected failure)
+python -m unittest                       # expect OK (92 offline tests: 85 unit, 7 integration; 1 expected failure)
 
 # config.toml: device = "auto" uses a GPU if PyTorch has one, else the CPU. Its dtype = "float16" is
 # for Qwen on a 6 GB GPU; on the CPU, use float32 for local Qwen answers in this terminal:
@@ -80,13 +81,14 @@ The commands are in README, "Command cheat sheet", with details under GPU and Ex
 - **Before a GPU run,** check `nvidia-smi`: other programs, such as Jupyter kernels, can hold GPU memory. Ask before stopping someone else's process.
 - **A new model or prompt:** smoke-run it first with `python experiments.py --limit 8 --models <spec> --prompts <name>`.
 - **The full grid** takes about 4 hours with Qwen3.5-2B on the GTX 1660 Ti. Pass `--out .rag-cache/experiments/<name>` to choose the output folder. `summary.csv` and `config.json` are rewritten after each configuration.
-- **After a full run,** update this file's Status and README "Results" together, from the run's `summary.csv`.
+- **After a full run,** copy its `summary.csv` and `config.json` into `results/<name>/`, run `python analysis/analyze_grid.py results/<name>`, and update this file's Status and README "Results" together from the generated `report.md`.
 - **OpenAI in the grid:** `experiments.py` refuses OpenAI models and retrievers without `--allow-openai`. Pass it only after the instructor has approved sending course text. An OpenAI model must have a price in `CHAT_PRICES` (`src/retriever/openai_api.py`).
 - **`config.toml` is shared.** For a one-off run, use flags or environment variables instead of editing it.
 
 - Run commands from the repo root. Root files run by path (`python rag.py`); packages run as modules (`python -m src.retriever`, `python -m utils.captions_to_json`). Running a package file by path breaks its imports.
 - `src/retriever` needs `requirements.txt`, and `--retrieval dense|hybrid` needs `requirements-dense.txt`. Without them, the tests that use models fail at import time.
 - The unit tests are offline and use only fictional data. Report them as mocked tests, not live model runs.
+- `tests/test_integration.py` runs the README's command-line workflow as `rag.py` processes, `experiments.py` followed by `analysis/analyze_grid.py`, and the website through Streamlit's `AppTest` (skipped without Streamlit, as in CI). Both use the fictional examples with real BM25 and no models. When changing `app.py` or the CLI, run it.
 
 ## Data and evaluation
 
@@ -170,7 +172,7 @@ The commands are in README, "Command cheat sheet", with details under GPU and Ex
   - Peak GPU memory was about 2 GB in float32, 1 GB in float16.
 - **Full experiment grid (2026-12-06, dev split, live models):** `python experiments.py --allow-openai` with the committed `config.toml`.
   - Setup: chunks default/256/512 × `bm25`/`hybrid`/`hybrid-rerank` × `openai:gpt-5.4-mini-2026-03-17`/`qwen:Qwen/Qwen3.5-2B` (float16, GTX 1660 Ti) × `concise`/`grounded`/`few-shot`.
-  - 54 configurations, 0 errors, peak GPU 4.3 GB, $1.27 OpenAI cost. Results are in `.rag-cache/experiments/full-dev-gpu/` (not committed).
+  - 54 configurations, 0 errors, peak GPU 4.3 GB, $1.27 OpenAI cost. `summary.csv` and `config.json` are committed in `results/full-dev-gpu/`, with `report.md` and the charts that `python analysis/analyze_grid.py` makes from them. The per-question `results.jsonl` contains course text and stays in `.rag-cache/experiments/full-dev-gpu/` on the machine that ran it.
   - **Where the results are shown:**
     - README "Results" (top of the file) has the model × prompt table, the chunk size × retriever hit@5 table and the best configuration. When the grid is rerun, update it together with this section.
     - The team report page, https://claude.ai/artifact/Mm6D9brAtsopjhaSr7FCgt, has every configuration: a results matrix (chunk size × retriever rows, model × prompt columns, a metric picker), charts by model, prompt and chunk size, routing errors, the most-missed questions and a filterable table. It's built from this run's `summary.csv` and `results.jsonl`, and teammates can open it only once its owner shares it. It contains course question IDs, so share it only within the team.

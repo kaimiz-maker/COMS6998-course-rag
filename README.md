@@ -28,7 +28,11 @@ Full experiment grid, 2026-12-06:
 | 256 words | 89% (2 ms) | 89% (33 ms) | **93%** (241 ms) |
 | 512 words | 89% (2 ms) | 89% (25 ms) | 89% (327 ms) |
 
-**Highest-scoring configuration:** 256-word chunks, `hybrid-rerank`, gpt-5.4-mini, `few-shot`. It routed 97.5% of questions correctly and had the evidence for 93% of them, at 1.1 s and $0.04 per 40 questions.
+![Context hit@5 by chunk size and retriever](results/full-dev-gpu/retrieval.png)
+
+![Route accuracy and answer time by model and prompt](results/full-dev-gpu/models.png)
+
+**Highest-scoring configuration:** 256-word chunks, `hybrid-rerank` and gpt-5.4-mini, with `few-shot` or `grounded`; the two prompts tie. It routed 97.5% of questions correctly and had the evidence for 93% of them, at 1.1 s and $0.04 per 40 questions.
 
 - **Metrics:**
   - *Route accuracy*: the model chose answer, hint or abstain as labeled.
@@ -39,7 +43,8 @@ Full experiment grid, 2026-12-06:
   - One question moves hit@5 by 3.6 points and route accuracy by 2.5, so most gaps here are 1–3 questions.
   - Longer recording chunks overlap the labeled time ranges more easily, which flatters 256 and 512.
 - **Where both models fail:** they answer course-like questions the materials don't cover, where they should abstain. Qwen3.5-2B is slow here because transformers falls back to reference code for its linear attention on Windows.
-- **More detail:** the full analysis is under Status in [AGENTS.md](AGENTS.md), with per-configuration results in `.rag-cache/experiments/full-dev-gpu/summary.csv` on the machine that ran it. To rerun the grid, see Experiments below.
+- **Data and analysis:** [`results/full-dev-gpu/`](results/full-dev-gpu/) holds the run's `summary.csv` (one row per configuration) and `config.json` (settings, retriever specs, prompts, corpus ID and machine). `python analysis/analyze_grid.py` regenerates the tables above, the charts and [`report.md`](results/full-dev-gpu/report.md), which also ranks the best configurations. The per-question `results.jsonl` contains course text, so it stays in `.rag-cache/` on the machine that ran the grid; give the script that folder to add routing errors and the most-missed questions.
+- **More detail:** the full analysis is under Status in [AGENTS.md](AGENTS.md). To rerun the grid, see Experiments below.
 
 ## Command cheat sheet
 
@@ -74,8 +79,16 @@ python experiments.py --limit 8                  # smoke run of the grid in conf
 python experiments.py --models extractive qwen   # local only, no OpenAI
 python experiments.py --allow-openai             # the team's full grid (about 4 h on a GTX 1660 Ti, about $1.30)
 
+# Results tables and charts from a run (default: the committed results/full-dev-gpu)
+python analysis/analyze_grid.py
+python analysis/analyze_grid.py .rag-cache/experiments/<time>
+
+# Website at http://127.0.0.1:8501
+python -m streamlit run app.py --server.address 127.0.0.1
+
 # Tests
-python -m unittest                               # 85 offline tests, 1 expected failure
+python -m unittest                               # 92 offline tests (85 unit, 7 integration), 1 expected failure
+python -m unittest tests.test_integration        # the CLI workflow, grid + analysis and the website, end to end
 ```
 
 ## Setup
@@ -97,10 +110,31 @@ python -m unittest -v
 | `requirements.txt` | `src/retriever` presets (`--retriever`) |
 | `requirements-qlora.txt` | The optional QLoRA experiment (see Answer modes) |
 | `requirements-gpu.txt` | Optional: PyTorch with CUDA, to run local models on an NVIDIA GPU (see GPU) |
+| `requirements-analysis.txt` | Optional: matplotlib, for the charts from `analysis/analyze_grid.py` |
 
 **No NVIDIA GPU?** Nothing to change for retrieval: the committed `config.toml` sets `[hardware] device = "auto"`, so local models use a GPU when PyTorch has one, and the CPU otherwise. It also sets `dtype = "float16"`, which the experiments needed to fit Qwen3.5-2B on a 6 GB GPU. On the CPU, float16 makes the local Qwen answer model slow, so set `$env:COURSE_RAG_DTYPE = "auto"` (float32) in your terminal before using `--model qwen`, or uncomment it in your `.env` (see `.env.example`). Environment variables beat the file, so the team's file doesn't need to change.
 
 Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never commit it. It holds secrets: `OPENAI_API_KEY`, and `PANOPTO_COOKIE` for downloading captions, plus optional overrides for your machine only, such as `COURSE_RAG_DEVICE`. Everything else is in `config.toml` (see Settings). `rag.py`, the website, and `src/retriever` read both automatically; real environment variables take precedence. Once the Hugging Face models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips an online update check that can slow model loading.
+
+## Project layout
+
+| Path | What it does |
+|---|---|
+| `rag.py` | The core and the CLI: ingestion, SQLite BM25 search, answer routing (`answer`, `hint`, `abstain`), citation checks and retrieval evaluation |
+| `app.py` | The Streamlit website; it calls the same `rag.ask()` as the CLI |
+| `config.toml`, `settings.py` | Shared settings for every entry point, and their loading and validation |
+| `dense.py`, `course_chain.py` | MiniLM dense search with hybrid rank fusion (`--retrieval`), and the website's LangChain retrieval step |
+| `src/retriever/` | Pluggable retrievers for experiments: BM25, dense, hybrid, rerank, multi-query, HyDE (`--retriever`) |
+| `generation.py` | The named prompts and the generator that lets `ask()` answer with a local or OpenAI model |
+| `experiments.py` | The evaluation grid: chunk size × retriever × answer model × prompt |
+| `analysis/analyze_grid.py` | Tables, charts and a report from an `experiments.py` run |
+| `results/` | Committed experiment results: `summary.csv`, `config.json`, `report.md` and charts |
+| `local_tutor.py`, `train_qlora.py` | The optional QLoRA answer model |
+| `extract_course_slides.py`, `utils/` | Slide extraction, Panopto caption download and conversion, and the eval label checker |
+| `schema.sql` | The SQLite database schema |
+| `tests/` | Unit tests and integration tests (see Testing) |
+| `examples/` | Fictional sources and questions for the demo and the tests |
+| `private-course/` | The real course slides, captions and evaluation questions |
 
 ## Settings
 
@@ -124,7 +158,15 @@ Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never com
 
 ## Open the website
 
-From the project directory, run these commands in PowerShell:
+Start the website from the project directory, then open http://127.0.0.1:8501:
+
+```powershell
+python -m streamlit run app.py --server.address 127.0.0.1
+```
+
+The sidebar's **Source collection** picks the corpus: the semester corpus once `semester.db` is built (see Use the real course materials), or the fictional demo course otherwise. The three buttons above the chat ask one question per answer route, and "How it found this" under each reply shows the retrieved passages (see Answer modes). Stop the server with Ctrl+C.
+
+To try the command line on the fictional demo course, run these commands in PowerShell:
 
 ```powershell
 python rag.py --db demo.db init
@@ -221,18 +263,22 @@ One untimed warm-up query runs before timing starts. Local BM25 calls have zero 
 There are three checks, all offline:
 
 ```powershell
-python -m unittest -v          # 85 unit tests on fictional data (1 expected failure)
+python -m unittest -v          # 92 tests on fictional data: 85 unit, 7 integration (1 expected failure)
 python -m utils.check_eval     # eval.jsonl labels against the slides and captions
 python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
 ```
 
 - **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, the caption tools, the eval metrics, the label checker, the retriever plug-ins, the experiment grid with its prompts (`tests/test_experiments.py`), and the settings file and device choice (`tests/test_settings.py`, with a stand-in for torch, so real GPU problems aren't caught). Run one file with `python -m unittest tests.test_experiments`. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
   - `test_follow_up_without_context` is an expected failure: `ask()` sees one question at a time, so a follow-up such as "And what about question 4?" isn't recognized as a homework request.
+- **Integration tests** (`tests/test_integration.py`) run whole workflows on the fictional example course with real BM25 search:
+  - The command-line workflow from Open the website, as separate `rag.py` processes: `init`, `ingest` (twice, which must reuse the snapshot), `search`, `ask` on each route and `eval` on both splits. Mistakes such as an unknown corpus ID or a blank question must end with exit code 1 and a message, not a traceback.
+  - The experiment grid and its analysis: `experiments.py` on the fictional course with BM25 and the extractive answer, then `analysis/analyze_grid.py` on its output.
+  - The website, through Streamlit's test runner: it clicks the three demo questions with local evidence and BM25, and checks each reply's route, citations and trace. It needs `requirements-chat.txt` and is skipped without it, as in CI.
 - **The label check** confirms that every evidence location in `eval.jsonl` exists, and prints coverage and the test split's fingerprint. See `private-course/EVAL-GUIDE.md` before adding questions.
 - **The retrieval eval** scores real course questions (see Data format). Add `--retrieval` or `--retriever` to compare retrievers on the same corpus, split and top-k.
   - Tune on `dev`.
   - Run `test` once per configuration for final numbers. The latest comparison is in AGENTS.md under Status.
-- **CI** (`.github/workflows/tests.yml`) runs the unit tests and the label check on Ubuntu and Windows with Python 3.12 and 3.14 for every pull request and push to `main`. It installs only `numpy`, because the tests don't load real models.
+- **CI** (`.github/workflows/tests.yml`) runs the unit and integration tests and the label check on Ubuntu and Windows with Python 3.12 and 3.14 for every pull request and push to `main`. It installs only `numpy`, because the tests don't load real models, so the website test is skipped there.
 
 ## Answer modes
 
@@ -373,3 +419,29 @@ Retrieval runs once per chunk size, retriever and question, and every model and 
 Comparing chunk sizes:
 - Recording evidence matches by time overlap, so longer transcript windows overlap labels more easily. Read context recall alongside `chunk_words_mean`.
 - The dense embedders read at most 256 (MiniLM, `rag:*`) or 512 (bge-small) tokens, so 512-word chunks are truncated for dense search.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `.venv\Scripts\Activate.ps1` is blocked ("running scripts is disabled") | Allow it for this terminal: `Set-ExecutionPolicy -Scope Process Bypass`, or call `.venv\Scripts\python.exe` directly. |
+| `no such module: fts5` | Your Python's SQLite lacks FTS5. Use a python.org or Anaconda build of Python 3.12 or later; check with the FTS5 command in `.github/workflows/tests.yml`. |
+| `ModuleNotFoundError` or `ImportError` for a file in `src/` or `utils/` | Run packages as modules from the repo root: `python -m src.retriever`, `python -m utils.check_eval`, not by path. |
+| `Dense retrieval requires dependencies in requirements-dense.txt`, or a missing `sentence_transformers` with `--retriever` | Install `requirements-dense.txt` for `--retrieval dense\|hybrid`, and `requirements.txt` for `--retriever` presets. |
+| `Error: Unknown corpus ID` | Leave out `--corpus` to use the corpus in `config.toml`, or get the ID again by rerunning the same `ingest-captions` command; it prints the ID and adds no data. |
+| The first dense, hybrid or rerank command seems stuck | It downloads the models and embeds every chunk: about 1.5 min for `--retrieval hybrid` and 3 min for the `--retriever` presets. Later runs take about 15 s. |
+| Every command spends seconds checking Hugging Face, or warns about unauthenticated requests | The warning is harmless. Once the models are downloaded, `$env:HF_HUB_OFFLINE = "1"` skips the check. |
+| `device = 'cuda', but PyTorch ... can't use a GPU` | Install the CUDA build (see GPU), or set `[hardware] device = "auto"`, or pass `--device cpu`. |
+| `CUDA out of memory` | Run `nvidia-smi` and close programs holding GPU memory, such as Jupyter kernels. Use `--dtype float16`, or a smaller model; more than about 2B parameters doesn't fit in 6 GB. |
+| Local Qwen answers are very slow on the CPU | `config.toml` sets `dtype = "float16"` for the GPU. Set `$env:COURSE_RAG_DTYPE = "auto"` (float32) in your terminal. |
+| "falling back to its reference PyTorch implementation" warnings from Qwen3.5 | Expected on Windows, not an error: the fast linear-attention kernels aren't available there, so Qwen3.5 runs slower. |
+| `Set OPENAI_API_KEY in .env or the environment ...`, or no OpenAI answer mode on the website | Put the key in `.env` (see `.env.example`) and restart the command or the website. |
+| `OpenAI API returned HTTP 401` or `404` | The key is wrong or lacks access to that model. Check the model ID in `config.toml` `[openai]` or on the command line. |
+| `No known price for <model>` | Add the model's prices to `CHAT_PRICES` or `EMBEDDING_PRICES` in `src/retriever/openai_api.py`, or pass them in the spec. |
+| `Uses the paid OpenAI API ... Pass --allow-openai to run.` | `experiments.py` refuses OpenAI without the flag. Pass it only once the instructor has approved sending course text. |
+| `unknown setting ... in [section]`, `unknown section`, or `Settings file not found` | Fix the name in `config.toml` (the message lists the valid ones), or the `--config` / `COURSE_RAG_CONFIG` path. |
+| The website shows only "Demo · fictional course materials" | `semester.db` doesn't exist yet. Build it (see Use the real course materials) and reload the page. |
+| The website says the chunk size in `config.toml` "isn't built yet" | Run `python rag.py search "test"` once; it builds that corpus. |
+| `Port 8501 is already in use` | Another Streamlit server is running. Stop it, or add `--server.port 8502`. |
+| `captions_crawler` prints `FAIL ... empty response` for every recording | The Panopto cookie has expired. Copy a fresh `.ASPXAUTH` value into `.env` (see Rebuild the recording transcripts). |
+| Eval numbers differ from Status in AGENTS.md | Check that you use the same corpus ID, split and top-k, and that `python -m utils.check_eval` prints the same test fingerprint. |

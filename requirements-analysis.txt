@@ -1,0 +1,2 @@
+# For analysis/analyze_grid.py charts. Its tables need only the standard library.
+matplotlib==3.11.2
