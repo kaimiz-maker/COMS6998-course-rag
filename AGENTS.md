@@ -10,8 +10,10 @@ Course RAG answers questions about lecture slides and recordings with verifiable
 - `src/retriever/` holds pluggable retrievers for experiments: BM25, dense (bge-small or OpenAI), hybrid, cross-encoder rerank, multi-query, and HyDE. Use them through `rag.py --retriever <preset or spec.json>` or `python -m src.retriever search`. See "Retriever plug-ins" below.
 - `extract_course_slides.py` prepares slide JSONL. Keep page and slide numbers and recording time ranges intact through ingestion and retrieval.
 - `utils/captions_*.py` download Panopto captions and convert them into transcript source JSONL. See README, "Rebuild the recording transcripts".
-- `analysis/analyze_grid.py` turns an `experiments.py` run folder into the README "Results" tables, `report.md` and charts (charts need `requirements-analysis.txt`). `results/<run>/` holds committed run summaries; never commit a run's `results.jsonl`, which contains course text.
+- `analysis/analyze_grid.py` turns an `experiments.py` run folder into the README "Results" tables, `report.md` and charts (charts need `requirements-analysis.txt`); `analysis/results.ipynb` shows them with two more views. Rerun the notebook with `python -m jupyter execute --inplace analysis/results.ipynb` after changing the script or the committed results. `results/<run>/` holds committed run summaries; never commit a run's `results.jsonl`, which contains course text.
 - `local_tutor.py` and `train_qlora.py` implement the optional QLoRA generator experiment. Evaluate changes to retrieval and generation separately.
+- `http_json.py` sends every OpenAI request (from `rag.generate_answer` and `src/retriever/openai_api.py`) and retries rate limits, 5xx, timeouts and connection errors with backoff. Standard library only, like `rag.py`.
+- `requirements-lock.txt` pins every package of the environment that produced `results/full-dev-gpu`; the other requirements files keep version ranges. `experiments.py` records the versions of the libraries that affect results in `config.json` (`environment.packages`).
 - `config.toml` (committed) sets the defaults for every entry point: corpus and chunk size, retriever, top-k, answer model and prompt, OpenAI model IDs, and the experiment grid. `settings.py` loads and validates it (standard library only). Flags beat environment variables, which beat the file, which beats `settings.DEFAULTS`. Add a new setting to `DEFAULTS` so it is validated, and use it through `rag.load_settings()`. Tests run with `COURSE_RAG_CONFIG=none` (`tests/__init__.py`), so they never depend on the team's file.
   - Local models get their device from `settings.torch_device()` and the answer model its dtype from `settings.torch_dtype()`, driven by `[hardware]` (exported as `COURSE_RAG_DEVICE` / `COURSE_RAG_DTYPE`). A new local model should use them instead of hard-coding `cuda` or `cpu`. GPU support needs `requirements-gpu.txt` (CUDA PyTorch). The unit tests fake torch, so they can't catch real GPU problems.
   - Without `--corpus`, `search`/`ask`/`eval` build or reuse the corpus `[corpus]` describes, in `[corpus] db`. Commands on fictional data need an explicit `--db` (e.g. `demo.db`), or they write into `semester.db`.
@@ -30,7 +32,7 @@ Verified on 2026-12-03 from a clean copy of the repo: no databases, caches or `.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
-python -m unittest                       # expect OK (92 offline tests: 85 unit, 7 integration; 1 expected failure)
+python -m unittest                       # expect OK (100 offline tests: 93 unit, 7 integration; 1 expected failure)
 
 # config.toml: device = "auto" uses a GPU if PyTorch has one, else the CPU. Its dtype = "float16" is
 # for Qwen on a 6 GB GPU; on the CPU, use float32 for local Qwen answers in this terminal:

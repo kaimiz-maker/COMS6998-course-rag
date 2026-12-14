@@ -140,6 +140,8 @@ class ExperimentAnalysisTest(unittest.TestCase):
             done = subprocess.run(grid, capture_output=True, text=True, cwd=ROOT, timeout=300)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(json.loads(done.stdout)["configurations"], 4)
+            config = json.loads((run / "config.json").read_text(encoding="utf-8"))
+            self.assertIsNotNone(config["environment"]["packages"]["numpy"])
             analysis = [sys.executable, str(ROOT / "analysis" / "analyze_grid.py"), str(run)]
             done = subprocess.run(
                 [*analysis, "--no-charts"], capture_output=True, text=True, cwd=ROOT, timeout=120

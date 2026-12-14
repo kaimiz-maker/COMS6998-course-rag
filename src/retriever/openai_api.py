@@ -1,4 +1,5 @@
-"""Minimal OpenAI HTTP client (standard library only, like rag.py).
+"""Minimal OpenAI HTTP client (standard library only, like rag.py). Temporary failures
+are retried by the project root's http_json.py.
 
 Prices are USD per 1M tokens. They were current when this file was written;
 check https://openai.com/api/pricing before reporting costs, and pass the price
@@ -10,7 +11,9 @@ from __future__ import annotations
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
+
+from http_json import fetch_json
 
 EMBEDDING_PRICES = {
     "text-embedding-3-small": 0.02,
@@ -28,8 +31,8 @@ CHAT_PRICES = {
 
 
 def post(path: str, payload: dict, timeout: float = 60) -> dict:
-    """POST a JSON payload to an OpenAI API endpoint and return the JSON reply. Errors
-    become ValueError with the HTTP status or network reason."""
+    """POST a JSON payload to an OpenAI API endpoint and return the JSON reply. Temporary
+    failures are retried; the rest become ValueError with the HTTP status or network reason."""
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
         raise ValueError("Set OPENAI_API_KEY (in the environment or .env) to use OpenAI components")
@@ -39,10 +42,10 @@ def post(path: str, payload: dict, timeout: float = 60) -> dict:
         data=json.dumps(payload).encode("utf-8"),
     )
     try:
-        with urlopen(request, timeout=timeout) as response:
-            return json.load(response)
+        return fetch_json(request, timeout=timeout)
     except HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
         raise ValueError(f"OpenAI API returned HTTP {exc.code}: {detail}") from exc
-    except URLError as exc:
-        raise ValueError(f"Could not reach the OpenAI API: {exc.reason}") from exc
+    except (URLError, TimeoutError) as exc:
+        reason = getattr(exc, "reason", exc)
+        raise ValueError(f"Could not reach the OpenAI API: {reason}") from exc

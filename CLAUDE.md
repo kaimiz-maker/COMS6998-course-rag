@@ -22,6 +22,6 @@
   - Run `nvidia-smi` before a GPU job. If other processes (e.g. Jupyter kernels) hold memory, tell the user and ask before stopping them.
   - A model bigger than about 2B parameters in float16 doesn't fit; say so instead of trying.
   - For a CPU-only check, set `COURSE_RAG_DEVICE=cpu` and `COURSE_RAG_DTYPE=auto` for that command instead of editing `config.toml`, which is shared.
-- **Settings:** read defaults from `config.toml` through `rag.load_settings()`, never hard-code model IDs, devices or chunk sizes. Unit tests set `COURSE_RAG_CONFIG=none`, so their results don't depend on the file; expect 92 tests (85 unit, 7 integration) with 1 expected failure.
+- **Settings:** read defaults from `config.toml` through `rag.load_settings()`, never hard-code model IDs, devices or chunk sizes. Unit tests set `COURSE_RAG_CONFIG=none`, so their results don't depend on the file; expect 100 tests (93 unit, 7 integration) with 1 expected failure.
 - **Commits:** before committing, make sure `git status --short` shows no `.env`, `*.db`, `.rag-cache/` or `data/index_cache/` files. Course data under `private-course/` may be committed: the repo is private (team decision, 2026-12-03).
 - **Status:** keep the "Status" section of AGENTS.md accurate when your work changes it.

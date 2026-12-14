@@ -43,7 +43,20 @@ Full experiment grid, 2026-12-06:
   - One question moves hit@5 by 3.6 points and route accuracy by 2.5, so most gaps here are 1–3 questions.
   - Longer recording chunks overlap the labeled time ranges more easily, which flatters 256 and 512.
 - **Where both models fail:** they answer course-like questions the materials don't cover, where they should abstain. Qwen3.5-2B is slow here because transformers falls back to reference code for its linear attention on Windows.
-- **Data and analysis:** [`results/full-dev-gpu/`](results/full-dev-gpu/) holds the run's `summary.csv` (one row per configuration) and `config.json` (settings, retriever specs, prompts, corpus ID and machine). `python analysis/analyze_grid.py` regenerates the tables above, the charts and [`report.md`](results/full-dev-gpu/report.md), which also ranks the best configurations. The per-question `results.jsonl` contains course text, so it stays in `.rag-cache/` on the machine that ran the grid; give the script that folder to add routing errors and the most-missed questions.
+**Retrievers on the frozen test split.** An earlier comparison (2026-12-04) ran `rag.py eval` with each retriever on both splits: top-5, local models on the CPU, no OpenAI. Each was run once on the test split, which was frozen beforehand (fingerprint `4067e7ea81af1f5f`, printed by `python -m utils.check_eval`) and never tuned on. Dev has 28 questions with evidence and test has 21, so one question moves hit@5 by 3.6 points on dev and 4.8 on test.
+
+| Retriever | Dev hit@5 / recall / MRR | Test hit@5 / recall / MRR | Median latency |
+|---|---|---|---|
+| `--retrieval bm25` | 0.857 / 0.568 / 0.673 | **0.905** / 0.540 / **0.770** | 2 ms |
+| `--retrieval dense` (MiniLM) | 0.857 / 0.576 / 0.707 | 0.810 / 0.448 / 0.644 | 6 ms |
+| `--retrieval hybrid` | 0.857 / **0.633** / 0.786 | 0.810 / 0.456 / 0.738 | 8 ms |
+| `--retriever dense-local` (bge-small) | 0.893 / 0.593 / 0.720 | 0.762 / 0.507 / 0.599 | 11 ms |
+| `--retriever hybrid` | 0.857 / 0.618 / 0.705 | 0.857 / **0.567** / 0.656 | 13 ms |
+| `--retriever hybrid-rerank` | **0.929** / **0.633** / **0.818** | 0.810 / 0.539 / 0.667 | 530 ms |
+
+No retriever wins on both splits: `hybrid-rerank` leads on dev and BM25 on test, mostly by one or two questions. Every retriever misses the same four questions, whose evidence is an image-only slide, a transcript that spells LoRA as "Laura", or wording the question doesn't share. The answer models haven't been run on the test split yet. The analysis is under Status in AGENTS.md.
+
+- **Data and analysis:** [`results/full-dev-gpu/`](results/full-dev-gpu/) holds the run's `summary.csv` (one row per configuration) and `config.json` (settings, retriever specs, prompts, corpus ID and machine). `python analysis/analyze_grid.py` regenerates the grid tables above, the charts and [`report.md`](results/full-dev-gpu/report.md), which also ranks the best configurations. The notebook [`analysis/results.ipynb`](analysis/results.ipynb) shows the same report with two more views, recall by chunk size and the cost–quality trade-off. The per-question `results.jsonl` contains course text, so it stays in `.rag-cache/` on the machine that ran the grid; give the script that folder to add routing errors and the most-missed questions.
 - **More detail:** the full analysis is under Status in [AGENTS.md](AGENTS.md). To rerun the grid, see Experiments below.
 
 ## Command cheat sheet
@@ -82,12 +95,13 @@ python experiments.py --allow-openai             # the team's full grid (about 4
 # Results tables and charts from a run (default: the committed results/full-dev-gpu)
 python analysis/analyze_grid.py
 python analysis/analyze_grid.py .rag-cache/experiments/<time>
+python -m jupyter execute --inplace analysis/results.ipynb   # rerun the results notebook
 
 # Website at http://127.0.0.1:8501
 python -m streamlit run app.py --server.address 127.0.0.1
 
 # Tests
-python -m unittest                               # 92 offline tests (85 unit, 7 integration), 1 expected failure
+python -m unittest                               # 100 offline tests (93 unit, 7 integration), 1 expected failure
 python -m unittest tests.test_integration        # the CLI workflow, grid + analysis and the website, end to end
 ```
 
@@ -102,6 +116,17 @@ python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requ
 python -m unittest -v
 ```
 
+On macOS or Linux, in bash or zsh:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-chat.txt -r requirements-dense.txt -r requirements.txt
+python -m unittest -v
+```
+
+The rest of this README uses PowerShell. In bash, `$env:NAME = "value"` becomes `export NAME=value`, a trailing backtick that continues a line becomes `\`, and `$corpus = (python rag.py ... | ConvertFrom-Json).corpus_id` becomes `corpus=$(python rag.py ... | python -c "import json, sys; print(json.load(sys.stdin)['corpus_id'])")`. CI runs the tests on Ubuntu as well as Windows. On a Mac, `[hardware] device = "auto"` uses Apple's MPS backend when PyTorch has it.
+
 | File | Needed for |
 |---|---|
 | (none) | `rag.py` with BM25 and the caption scripts in `utils/` |
@@ -110,7 +135,8 @@ python -m unittest -v
 | `requirements.txt` | `src/retriever` presets (`--retriever`) |
 | `requirements-qlora.txt` | The optional QLoRA experiment (see Answer modes) |
 | `requirements-gpu.txt` | Optional: PyTorch with CUDA, to run local models on an NVIDIA GPU (see GPU) |
-| `requirements-analysis.txt` | Optional: matplotlib, for the charts from `analysis/analyze_grid.py` |
+| `requirements-analysis.txt` | Optional: matplotlib, pandas and a notebook kernel, for the charts from `analysis/analyze_grid.py` and `analysis/results.ipynb` |
+| `requirements-lock.txt` | Optional: the exact versions of every package in the environment that produced `results/full-dev-gpu`, to reproduce it (Windows, Python 3.12) |
 
 **No NVIDIA GPU?** Nothing to change for retrieval: the committed `config.toml` sets `[hardware] device = "auto"`, so local models use a GPU when PyTorch has one, and the CPU otherwise. It also sets `dtype = "float16"`, which the experiments needed to fit Qwen3.5-2B on a 6 GB GPU. On the CPU, float16 makes the local Qwen answer model slow, so set `$env:COURSE_RAG_DTYPE = "auto"` (float32) in your terminal before using `--model qwen`, or uncomment it in your `.env` (see `.env.example`). Environment variables beat the file, so the team's file doesn't need to change.
 
@@ -127,10 +153,11 @@ Copy `.env.example` to `.env` and fill it in; `.env` is gitignored, so never com
 | `src/retriever/` | Pluggable retrievers for experiments: BM25, dense, hybrid, rerank, multi-query, HyDE (`--retriever`) |
 | `generation.py` | The named prompts and the generator that lets `ask()` answer with a local or OpenAI model |
 | `experiments.py` | The evaluation grid: chunk size × retriever × answer model × prompt |
-| `analysis/analyze_grid.py` | Tables, charts and a report from an `experiments.py` run |
+| `analysis/` | `analyze_grid.py` (tables, charts and a report from an `experiments.py` run) and the `results.ipynb` notebook |
 | `results/` | Committed experiment results: `summary.csv`, `config.json`, `report.md` and charts |
 | `local_tutor.py`, `train_qlora.py` | The optional QLoRA answer model |
 | `extract_course_slides.py`, `utils/` | Slide extraction, Panopto caption download and conversion, and the eval label checker |
+| `http_json.py` | OpenAI requests with retries for rate limits and temporary failures |
 | `schema.sql` | The SQLite database schema |
 | `tests/` | Unit tests and integration tests (see Testing) |
 | `examples/` | Fictional sources and questions for the demo and the tests |
@@ -219,7 +246,7 @@ python rag.py ask "Does in-context learning require weight updates?" --corpus $c
 
 Generated answers must cite retrieved passages with inline `[n]` markers. When a model lists valid `citation_ids` but leaves the markers out of the text, `ask` appends them and adds `"citations_added": true` to the result; any citation of a passage that wasn't retrieved is rejected. In a 2026-12-03 check on the fictional examples, `gpt-4o-mini` wrote the markers itself in 5 of 5 answers and `gpt-4.1-mini` in 1 of 5.
 
-This mode sends the question and deduplicated excerpts to OpenAI. Use material you have permission to send. The program checks that citation numbers match retrieved passages. Whether the cited passages support the answer still requires evaluation.
+This mode sends the question and deduplicated excerpts to OpenAI. Use material you have permission to send. Rate limits (HTTP 429), server errors (5xx), timeouts and dropped connections are retried up to 4 attempts, waiting 1, 2 and 4 s or as long as the API's `Retry-After` asks (at most 30 s); a wrong key or model (401, 404) fails at once with a message. The `src/retriever` OpenAI components use the same retries. The program checks that citation numbers match retrieved passages. Whether the cited passages support the answer still requires evaluation.
 
 ## Rebuild the recording transcripts
 
@@ -263,12 +290,12 @@ One untimed warm-up query runs before timing starts. Local BM25 calls have zero 
 There are three checks, all offline:
 
 ```powershell
-python -m unittest -v          # 92 tests on fictional data: 85 unit, 7 integration (1 expected failure)
+python -m unittest -v          # 100 tests on fictional data: 93 unit, 7 integration (1 expected failure)
 python -m utils.check_eval     # eval.jsonl labels against the slides and captions
 python rag.py --db semester.db eval private-course/eval.jsonl --corpus $corpus --split dev --top-k 5
 ```
 
-- **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, the caption tools, the eval metrics, the label checker, the retriever plug-ins, the experiment grid with its prompts (`tests/test_experiments.py`), and the settings file and device choice (`tests/test_settings.py`, with a stand-in for torch, so real GPU problems aren't caught). Run one file with `python -m unittest tests.test_experiments`. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
+- **Unit tests** (`tests/`) cover ingestion, search, routing, citation checks, retries of failed OpenAI requests (`tests/test_http_json.py`), the caption tools, the eval metrics, the label checker, the retriever plug-ins, the experiment grid with its prompts (`tests/test_experiments.py`), and the settings file and device choice (`tests/test_settings.py`, with a stand-in for torch, so real GPU problems aren't caught). Run one file with `python -m unittest tests.test_experiments`. They use only `examples/` and small fictional files, and they replace models and OpenAI with stand-ins. Report them as mocked tests, not live model runs.
   - `test_follow_up_without_context` is an expected failure: `ask()` sees one question at a time, so a follow-up such as "And what about question 4?" isn't recognized as a homework request.
 - **Integration tests** (`tests/test_integration.py`) run whole workflows on the fictional example course with real BM25 search:
   - The command-line workflow from Open the website, as separate `rag.py` processes: `init`, `ingest` (twice, which must reuse the snapshot), `search`, `ask` on each route and `eval` on both splits. Mistakes such as an unknown corpus ID or a blank question must end with exit code 1 and a message, not a traceback.
@@ -366,6 +393,29 @@ nvidia-smi                                   # shows the GPU and driver version
 - On a GPU, CPU time (`*_cpu_ms`) measures only the host's work. Compare wall-clock latency across devices.
 - Dense embeddings cached in `data/index_cache/` and `.rag-cache/` are reused across devices.
 
+## Performance
+
+Measured on the semester corpus (2,380 chunks) with an AMD 16-thread CPU and a GTX 1660 Ti (6 GB):
+
+| Step | CPU | GPU |
+|---|---|---|
+| BM25 search | 2 ms | — |
+| Dense or hybrid search (MiniLM, bge-small) | 6–13 ms | — |
+| `hybrid-rerank`, 50 candidates for `ask()` | 1.4 s | 133 ms |
+| Qwen2.5-0.5B answer, median | 9.7 s (195 ms/token) | 1.9 s (37 ms/token, float32) |
+| gpt-5.4-mini answer, median | about 1 s (API) | — |
+
+What keeps it fast:
+- **No vector database.** Dense search is one matrix multiplication over normalized vectors, exact and a few milliseconds for a course-sized corpus.
+- **Embeddings are computed once.** Chunk vectors are cached on disk (`.rag-cache/` for MiniLM, `data/index_cache/` for `src/retriever`), keyed by the model and the chunk text. Embedding the corpus takes 1.5–3 minutes the first time; later commands spend their roughly 15 s loading models.
+- **Models load once.** Each local model is loaded once per process and shared by every retriever that uses it; the website keeps loaded models and indexes across questions with `st.cache_resource`.
+- **Only what's needed is imported.** torch and transformers load only for dense retrieval or a local model, so BM25 commands start without loading them and the unit tests need only numpy.
+- **Ingestion is idempotent.** A corpus snapshot is identified by a hash of its sources and chunk settings, so ingesting the same data again reuses it.
+- **The grid doesn't repeat work.** `experiments.py` retrieves once per chunk size, retriever and question, and every model and prompt reads those passages, so an LLM-based retriever isn't paid for twice.
+- **Fair timings.** Models load and warm up before timing starts, each retriever gets one untimed query, and torch uses a fixed number of CPU threads for every configuration.
+- **Shorter answers from Qwen3.** `enable_thinking=False` skips the `<think>` block that would otherwise use up the token budget.
+- **GPU memory.** float16 halves the answer model's memory, which fits Qwen3.5-2B (4.3 GB peak) on a 6 GB GPU; on GPUs without tensor cores float32 is faster when it fits (see GPU).
+
 ## Experiments: chunk size, retriever, model and prompt
 
 `experiments.py` evaluates the whole pipeline, not just retrieval. Its defaults come from `[experiments]` in `config.toml` (plus `[corpus]` and `top_k`), so `python experiments.py` runs the team's grid, and the flags below change one run. Every combination of chunk size, retriever, answer model and prompt answers each question of a split through `rag.ask()`, the function the CLI and the website use. It needs `requirements.txt`, plus `requirements-dense.txt` for the `rag:*` retrievers.
@@ -414,7 +464,7 @@ python experiments.py --allow-openai --out .rag-cache/experiments/full-dev-gpu
 - **LLM use:** calls, input/output tokens and `cost_usd` (OpenAI prices in `src/retriever/openai_api.py`; local models cost 0).
 - **Quality:** `context_hit/recall/mrr_at_k`, scored on the passages actually given to the model; `route_accuracy`; `answer_rate`; `invalid_outputs` (answers whose citations fail validation); `citation_precision` (cited passages that match labeled evidence); and `reference_f1`, a rough content-word overlap with the reference answer.
 
-Retrieval runs once per chunk size, retriever and question, and every model and prompt reads the same passages. A local model is loaded and warmed up before timing, and each retriever gets one untimed query. Results go to `.rag-cache/experiments/<time>/` (gitignored) with `config.json`, which holds the settings file's text, every spec, prompt, corpus ID and the machine details.
+Retrieval runs once per chunk size, retriever and question, and every model and prompt reads the same passages. A local model is loaded and warmed up before timing, and each retriever gets one untimed query. Results go to `.rag-cache/experiments/<time>/` (gitignored) with `config.json`, which holds the settings file's text, every spec, prompt, corpus ID, the machine details and the versions of the libraries that affect results (torch, transformers, sentence-transformers and others). To reproduce a run, install `requirements-lock.txt`, check out its `git_commit`, and rerun its `command` with the same settings file.
 
 Comparing chunk sizes:
 - Recording evidence matches by time overlap, so longer transcript windows overlap labels more easily. Read context recall alongside `chunk_words_mean`.
@@ -436,12 +486,14 @@ Comparing chunk sizes:
 | Local Qwen answers are very slow on the CPU | `config.toml` sets `dtype = "float16"` for the GPU. Set `$env:COURSE_RAG_DTYPE = "auto"` (float32) in your terminal. |
 | "falling back to its reference PyTorch implementation" warnings from Qwen3.5 | Expected on Windows, not an error: the fast linear-attention kernels aren't available there, so Qwen3.5 runs slower. |
 | `Set OPENAI_API_KEY in .env or the environment ...`, or no OpenAI answer mode on the website | Put the key in `.env` (see `.env.example`) and restart the command or the website. |
+| `OpenAI API returned HTTP 429` or `5xx` | This appears only after 4 attempts: rate limits and server errors are retried automatically. Wait a minute, or lower the request rate, for example with `--limit` on `experiments.py`. |
 | `OpenAI API returned HTTP 401` or `404` | The key is wrong or lacks access to that model. Check the model ID in `config.toml` `[openai]` or on the command line. |
 | `No known price for <model>` | Add the model's prices to `CHAT_PRICES` or `EMBEDDING_PRICES` in `src/retriever/openai_api.py`, or pass them in the spec. |
 | `Uses the paid OpenAI API ... Pass --allow-openai to run.` | `experiments.py` refuses OpenAI without the flag. Pass it only once the instructor has approved sending course text. |
 | `unknown setting ... in [section]`, `unknown section`, or `Settings file not found` | Fix the name in `config.toml` (the message lists the valid ones), or the `--config` / `COURSE_RAG_CONFIG` path. |
 | The website shows only "Demo · fictional course materials" | `semester.db` doesn't exist yet. Build it (see Use the real course materials) and reload the page. |
 | The website says the chunk size in `config.toml` "isn't built yet" | Run `python rag.py search "test"` once; it builds that corpus. |
+| `UnicodeDecodeError: 'gbk' codec ...` (or another code page) from a tool such as `jupyter execute` | Windows with a non-UTF-8 locale. Run the command with `$env:PYTHONUTF8 = "1"` set in that terminal. |
 | `Port 8501 is already in use` | Another Streamlit server is running. Stop it, or add `--server.port 8502`. |
 | `captions_crawler` prints `FAIL ... empty response` for every recording | The Panopto cookie has expired. Copy a fresh `.ASPXAUTH` value into `.env` (see Rebuild the recording transcripts). |
 | Eval numbers differ from Status in AGENTS.md | Check that you use the same corpus ID, split and top-k, and that `python -m utils.check_eval` prints the same test fingerprint. |

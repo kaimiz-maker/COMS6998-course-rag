@@ -24,6 +24,7 @@ import gc
 import hashlib
 from dataclasses import asdict
 from datetime import datetime
+from importlib import metadata
 import json
 import os
 from pathlib import Path
@@ -41,6 +42,16 @@ from src.retriever import Usage, create_retriever, get_preset, load_chunks
 from src.retriever.pipeline import load_spec
 
 ROOT = Path(__file__).resolve().parent
+# Libraries whose versions can change results; config.json records the installed ones.
+PACKAGES = (
+    "numpy",
+    "torch",
+    "transformers",
+    "sentence-transformers",
+    "huggingface-hub",
+    "tokenizers",
+    "langchain-core",
+)
 # The answer "model" that runs rag.ask() without a model: a cited keyword-matching excerpt.
 EXTRACTIVE = "extractive"
 # Grid retriever names that run rag.py's built-in --retrieval modes.
@@ -471,8 +482,20 @@ def append_config(path, config_id, value):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def package_versions():
+    """The installed version of each library in PACKAGES, or None when it is missing."""
+    versions = {}
+    for name in PACKAGES:
+        try:
+            versions[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            versions[name] = None
+    return versions
+
+
 def environment():
-    """Python, platform, git commit and, when torch is loaded, the device it ran on."""
+    """Python, platform, git commit, library versions and, when torch is loaded, the device
+    it ran on."""
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -490,6 +513,7 @@ def environment():
         "cpu_count": os.cpu_count(),
         "sqlite": sqlite3.sqlite_version,
         "git_commit": commit,
+        "packages": package_versions(),
     }
     if "torch" in sys.modules:
         import settings

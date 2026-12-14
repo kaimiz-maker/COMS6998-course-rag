@@ -13,10 +13,11 @@ import sqlite3
 import sys
 from statistics import median, quantiles
 import time
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import Request
 
 from dense import DenseIndex, MODEL_ID, REVISION, RRF_CONSTANT, RRF_DEPTH, reciprocal_rank_fusion
+from http_json import fetch_json
 import settings as project_settings
 
 
@@ -407,7 +408,8 @@ def default_model():
 
 def generate_answer(question, sources, model):
     """Ask an OpenAI chat model for a cited answer in JSON: route, answer and citation_ids.
-    Raises ValueError when the API call fails or the reply is incomplete."""
+    Temporary API failures are retried (see http_json.py); raises ValueError when the call
+    still fails or the reply is incomplete."""
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
         raise ValueError("Set OPENAI_API_KEY in .env or the environment to generate answers")
@@ -426,12 +428,14 @@ def generate_answer(question, sources, model):
         data=json.dumps(payload).encode("utf-8"),
     )
     try:
-        with urlopen(request, timeout=45) as response:
-            payload = json.load(response)
+        payload = fetch_json(request, timeout=45)
     except HTTPError as exc:
         raise ValueError(
             f"OpenAI API returned HTTP {exc.code}. Check the model and API access."
         ) from exc
+    except (URLError, TimeoutError) as exc:
+        reason = getattr(exc, "reason", exc)
+        raise ValueError(f"Could not reach the OpenAI API: {reason}") from exc
     try:
         choice = payload["choices"][0]
         if choice["finish_reason"] != "stop" or choice["message"].get("refusal"):
